@@ -1,0 +1,130 @@
+:root {
+  --alfavet-primary: #0f766e;
+  --alfavet-primary-dark: #115e59;
+  --alfavet-navy: #0f172a;
+  --alfavet-surface: #f8fafc;
+  --alfavet-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--alfavet-surface);
+  color: #1e293b;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+}
+
+.alfavet-wrapper {
+  min-height: 100vh;
+}
+
+.alfavet-sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background-color: var(--alfavet-navy);
+  color: #e2e8f0;
+  flex-shrink: 0;
+  transition: margin-left 0.2s ease;
+}
+
+.alfavet-sidebar .brand-box {
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.alfavet-sidebar .brand-title {
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.alfavet-sidebar .nav-section-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  padding: 0.9rem 1.25rem 0.35rem;
+  font-weight: 700;
+}
+
+.alfavet-sidebar .nav-link {
+  color: #cbd5e1;
+  padding: 0.58rem 1.25rem;
+  border-radius: 0.45rem;
+  margin: 0.12rem 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.93rem;
+}
+
+.alfavet-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.alfavet-sidebar .nav-link.active {
+  background-color: var(--alfavet-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.alfavet-sidebar .nav-link.disabled-soon {
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.alfavet-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--alfavet-border);
+  padding: 0.75rem 1.5rem;
+}
+
+.btn-alfavet {
+  background-color: var(--alfavet-primary);
+  border-color: var(--alfavet-primary);
+  color: #ffffff;
+}
+
+.btn-alfavet:hover,
+.btn-alfavet:focus {
+  background-color: var(--alfavet-primary-dark);
+  border-color: var(--alfavet-primary-dark);
+  color: #ffffff;
+}
+
+.card-alfavet {
+  border: 1px solid var(--alfavet-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.login-shell {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+}
+
+.bg-orange {
+  background-color: #fed7aa !important;
+  color: #9a3412 !important;
+}
+
+@media (max-width: 991.98px) {
+  .alfavet-sidebar {
+    position: fixed;
+    z-index: 1045;
+    margin-left: -260px;
+  }
+  .alfavet-sidebar.show {
+    margin-left: 0;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+}
+
