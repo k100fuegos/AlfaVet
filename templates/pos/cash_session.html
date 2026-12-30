@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Caja Diaria{% endblock %}
+{% block page_title %}Control y Arqueo de Caja Diaria{% endblock %}
+
+{% block content %}
+{% if open_session %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="card card-alfavet h-100">
+        <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span><i class="bi bi-cash-coin av-text-clinical me-1"></i> Turno Activo — Caja #{{ open_session.pk }}</span>
+          <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle tabular-nums">Abierta desde {{ open_session.opened_at|date:"d/m H:i" }}</span>
+        </div>
+        <div class="card-body p-4">
+          <div class="row g-2 mb-4 text-center">
+            <div class="col-6 col-md-4"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Apertura</div><strong class="fs-6 tabular-nums">${{ open_session.opening_amount }}</strong></div></div>
+            <div class="col-6 col-md-4"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Ventas Efectivo</div><strong class="fs-6 tabular-nums">${{ summary.cash_sales }}</strong></div></div>
+            <div class="col-6 col-md-4"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Tarjeta / Transf / QR</div><strong class="fs-6 tabular-nums">${{ summary.card_sales|add:summary.transfer_sales|add:summary.qr_sales }}</strong></div></div>
+            <div class="col-6 col-md-4"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Ingresos (+)</div><strong class="fs-6 text-success tabular-nums">${{ summary.cash_in }}</strong></div></div>
+            <div class="col-6 col-md-4"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Egresos (-)</div><strong class="fs-6 text-danger tabular-nums">${{ summary.cash_out }}</strong></div></div>
+            <div class="col-6 col-md-4"><div class="p-3 bg-success-subtle rounded-3 border border-success-subtle small"><div class="text-success fw-semibold">Efectivo Esperado</div><strong class="fs-5 text-success tabular-nums">${{ summary.expected_cash }}</strong></div></div>
+          </div>
+
+          <h3 class="h6 fw-bold mb-2">Registrar Ingreso o Gasto Menor de Caja</h3>
+          <form method="post" action="{% url 'pos:cash_movement' %}" class="row g-2 align-items-end mb-3">
+            {% csrf_token %}
+            <div class="col-md-4">
+              <select name="movement_type" class="form-select form-select-sm" required>
+                {% for code, label in movement_choices %}
+                  <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm tabular-nums" placeholder="Monto $" required>
+            </div>
+            <div class="col-md-3">
+              <input type="text" name="reason" class="form-control form-control-sm" placeholder="Motivo" required>
+            </div>
+            <div class="col-md-2 d-grid">
+              <button type="submit" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">Registrar</button>
+            </div>
+          </form>
+
+          {% if movements %}
+            <ul class="list-group list-group-flush small">
+              {% for m in movements %}
+                <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+                  <span>{{ m.get_movement_type_display }} — {{ m.reason }} <span class="text-body-secondary">({{ m.created_by.username|default:"—" }})</span></span>
+                  <strong class="tabular-nums">${{ m.amount }}</strong>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card card-alfavet h-100" style="border-color: var(--av-orange-border);">
+        <div class="card-header fw-semibold av-text-orange" style="background-color: var(--av-orange-soft);">
+          <i class="bi bi-lock me-1"></i> Arqueo y Cierre de Caja
+        </div>
+        <form method="post" action="{% url 'pos:cash_close' %}">
+          {% csrf_token %}
+          <div class="card-body p-4">
+            <div class="alert bg-light-subtle border small rounded-3 tabular-nums">
+              Total ventas completadas: <strong>{{ summary.sales_count }}</strong> ({{ summary.voided_count }} anuladas)<br>
+              Efectivo esperado en cajón: <strong class="text-success fs-6">${{ summary.expected_cash }}</strong>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Efectivo Contado Físicamente ($) *</label>
+              <input type="number" name="counted_cash" value="{{ summary.expected_cash }}" step="0.01" min="0" class="form-control form-control-lg tabular-nums fw-bold" required>
+            </div>
+            <div class="mb-0">
+              <label class="form-label fw-semibold small">Observaciones de cierre</label>
+              <textarea name="closing_notes" rows="2" class="form-control" placeholder="Novedades o justificación de diferencia (opcional)"></textarea>
+            </div>
+          </div>
+          <div class="card-footer d-flex justify-content-between p-3">
+            <a href="{% url 'pos:terminal' %}" class="btn btn-outline-secondary">Volver al POS</a>
+            <button type="submit" class="btn btn-alfavet-urgent px-4">Cerrar Turno de Caja</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card card-alfavet mb-4" style="max-width: 520px;">
+    <div class="card-header fw-semibold">
+      <i class="bi bi-unlock av-text-brand me-1"></i> Abrir Nuevo Turno de Caja
+    </div>
+    <form method="post" action="{% url 'pos:cash_open' %}">
+      {% csrf_token %}
+      <div class="card-body p-4">
+        <label class="form-label fw-semibold small">Efectivo inicial de cambio ($)</label>
+        <input type="number" name="opening_amount" value="0.00" step="0.01" min="0" class="form-control form-control-lg tabular-nums" required>
+      </div>
+      <div class="card-footer text-end p-3">
+        <button type="submit" class="btn btn-alfavet px-4">Abrir Caja</button>
+      </div>
+    </form>
+  </div>
+{% endif %}
+
+<div class="card card-alfavet">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-clock-history av-text-clinical me-1"></i> Historial de Turnos y Cierres de Caja
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Caja</th>
+          <th>Apertura</th>
+          <th>Cierre</th>
+          <th class="text-end">Inicial</th>
+          <th class="text-end">Esperado</th>
+          <th class="text-end">Contado</th>
+          <th class="text-end">Diferencia</th>
+          <th class="pe-3">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_sessions %}
+          <tr>
+            <td class="ps-3 fw-bold tabular-nums">#{{ s.pk }}</td>
+            <td class="small tabular-nums">{{ s.opened_at|date:"d/m/Y H:i" }} <span class="text-body-secondary">({{ s.opened_by.username }})</span></td>
+            <td class="small tabular-nums text-body-secondary">{{ s.closed_at|date:"d/m/Y H:i"|default:"—" }}</td>
+            <td class="text-end tabular-nums">${{ s.opening_amount }}</td>
+            <td class="text-end tabular-nums">${{ s.expected_cash }}</td>
+            <td class="text-end tabular-nums">{% if s.counted_cash is not None %}${{ s.counted_cash }}{% else %}—{% endif %}</td>
+            <td class="text-end fw-semibold tabular-nums {% if s.difference and s.difference < 0 %}text-danger{% elif s.difference and s.difference > 0 %}text-success{% endif %}">
+              {% if s.difference is not None %}${{ s.difference }}{% else %}—{% endif %}
+            </td>
+            <td class="pe-3"><span class="badge rounded-pill {% if s.status == 'OPEN' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-light text-dark border{% endif %}">{{ s.get_status_display }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Consulta #{{ consultation.pk }}{% endblock %}
+{% block page_title %}Consulta Médica #{{ consultation.pk }} — {{ pet.name }}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body py-3 px-4 d-flex flex-wrap gap-3 justify-content-between align-items-center">
+    <div>
+      <a href="{% url 'clients:pet_detail' pet.pk %}" class="fw-bold text-decoration-none fs-5 text-body">{{ pet.name }}</a>
+      <span class="badge rounded-pill av-bg-brand-soft ms-1 tabular-nums">{{ pet.code }}</span>
+      <span class="text-body-secondary small ms-2 tabular-nums">Tutor: {{ pet.owner.full_name }} · {{ consultation.consultation_date|date:"d/m/Y H:i" }} · Dr(a). {{ consultation.vet.get_display_name }}</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'clinical:prescription_print' consultation.pk %}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-3">
+        <i class="bi bi-printer me-1"></i> Imprimir Receta
+      </a>
+      {% if user.is_admin_role or user.is_vet_role %}
+        <a href="{% url 'clinical:preventive_create' pet.pk %}?consultation={{ consultation.pk }}" class="btn btn-alfavet-outline-clinical btn-sm rounded-3">
+          <i class="bi bi-shield-plus me-1"></i> Aplicar Vacuna
+        </a>
+        <a href="{% url 'clinical:consultation_update' consultation.pk %}" class="btn btn-outline-secondary btn-sm rounded-3">
+          <i class="bi bi-pencil me-1"></i> Editar
+        </a>
+        {% if not charge_order or charge_order.status != 'PAID' %}
+          <a href="{% url 'clinical:consultation_charge_order' consultation.pk %}" class="btn btn-alfavet btn-sm rounded-3">
+            <i class="bi bi-receipt me-1"></i> {% if charge_order %}Editar Orden POS{% else %}Enviar Cargos a POS{% endif %}
+          </a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if pet.active_alerts %}
+  <div class="alert alert-danger py-2 small mb-3 rounded-3">
+    <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Alertas del paciente:</strong>
+    {% for alert in pet.active_alerts %}
+      <span class="badge rounded-pill bg-danger ms-1">{{ alert.label }}</span>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card card-alfavet mb-3">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-clipboard2-pulse av-text-clinical me-1"></i> Signos Vitales y SOAP
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-2 mb-4 text-center">
+          <div class="col-6 col-md-3"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Peso</div><strong class="fs-6 tabular-nums">{{ consultation.weight_kg|default:"—" }} kg</strong></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">Temperatura</div><strong class="fs-6 tabular-nums">{{ consultation.temperature_c|default:"—" }} °C</strong></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">F. Cardíaca</div><strong class="fs-6 tabular-nums">{{ consultation.heart_rate|default:"—" }} lpm</strong></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 bg-light-subtle rounded-3 border small"><div class="text-body-secondary">F. Respiratoria</div><strong class="fs-6 tabular-nums">{{ consultation.respiratory_rate|default:"—" }} rpm</strong></div></div>
+        </div>
+
+        <dl class="mb-0">
+          <dt class="small av-text-clinical text-uppercase fw-bold">S — Subjetivo / Anamnesis</dt>
+          <dd class="mb-3">{{ consultation.subjective|linebreaksbr }}</dd>
+
+          <dt class="small av-text-clinical text-uppercase fw-bold">O — Objetivo / Examen Físico</dt>
+          <dd class="mb-3">{{ consultation.objective|default:"—"|linebreaksbr }}</dd>
+
+          <dt class="small av-text-clinical text-uppercase fw-bold">A — Diagnóstico</dt>
+          <dd class="mb-3 fw-semibold">{{ consultation.assessment|default:"—"|linebreaksbr }}</dd>
+
+          <dt class="small av-text-clinical text-uppercase fw-bold">P — Plan Interno (Solo Clínica)</dt>
+          <dd class="mb-3">{{ consultation.plan_internal|default:"—"|linebreaksbr }}</dd>
+
+          <dt class="small av-text-brand text-uppercase fw-bold mb-1">Receta / Indicaciones al Tutor</dt>
+          <dd class="p-3 bg-light-subtle rounded-3 border mb-0">{{ consultation.prescription_text|default:"Sin receta redactada."|linebreaksbr }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card card-alfavet">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-paperclip av-text-clinical me-1"></i> Archivos Adjuntos (Laboratorio, RX, Fotos)
+      </div>
+      <div class="card-body p-4">
+        {% if user.is_admin_role or user.is_vet_role %}
+          <form method="post" action="{% url 'clinical:attachment_upload' consultation.pk %}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+            {% csrf_token %}
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold mb-1">{{ attachment_form.title.label }}</label>
+              {{ attachment_form.title }}
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold mb-1">{{ attachment_form.file.label }}</label>
+              {{ attachment_form.file }}
+            </div>
+            <div class="col-md-2 d-grid">
+              <button type="submit" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">Subir</button>
+            </div>
+          </form>
+        {% endif %}
+
+        <div class="row g-2">
+          {% for att in consultation.attachments.all %}
+            <div class="col-md-6">
+              <div class="p-2 px-3 border rounded-3 bg-light-subtle d-flex justify-content-between align-items-center gap-2">
+                <div class="small text-truncate">
+                  <i class="bi {% if att.is_image %}bi-image text-success{% else %}bi-file-earmark-pdf text-danger{% endif %} me-1"></i>
+                  <strong>{{ att.title }}</strong>
+                </div>
+                <a href="{{ att.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-3 flex-shrink-0">Abrir</a>
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-body-secondary small mb-0">No hay archivos adjuntos en esta consulta.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-alfavet mb-3">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-receipt av-text-brand me-1"></i> Puente a Caja (POS)
+      </div>
+      <div class="card-body">
+        {% if charge_order %}
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong class="tabular-nums">Orden #{{ charge_order.pk }}</strong>
+            <span class="badge rounded-pill {% if charge_order.status == 'PAID' %}bg-success-subtle text-success border border-success-subtle{% elif charge_order.status == 'PENDING' %}av-bg-orange-soft{% else %}bg-secondary{% endif %}">
+              {{ charge_order.get_status_display }}
+            </span>
+          </div>
+          <ul class="list-group list-group-flush small mb-2">
+            {% for line in charge_order.items.all %}
+              <li class="list-group-item px-0 d-flex justify-content-between gap-2 tabular-nums">
+                <span>{{ line.description }} (x{{ line.quantity|floatformat:"-3" }})</span>
+                <strong>{{ clinic_config.currency_symbol|default:"$" }}{{ line.line_total }}</strong>
+              </li>
+            {% endfor %}
+          </ul>
+          <div class="d-flex justify-content-between fw-bold border-top pt-2 tabular-nums">
+            <span>Total Estimado:</span>
+            <span class="text-success">{{ clinic_config.currency_symbol|default:"$" }}{{ charge_order.estimated_total }}</span>
+          </div>
+          {% if charge_order.status == 'PENDING' and user.is_admin_role or charge_order.status == 'PENDING' and user.is_cashier_role %}
+            <a href="{% url 'pos:terminal' %}?order={{ charge_order.pk }}" class="btn btn-sm btn-alfavet w-100 mt-3 rounded-3">
+              <i class="bi bi-cart-check me-1"></i> Cobrar Orden en POS
+            </a>
+          {% elif charge_order.status == 'PAID' and charge_order.sale %}
+            <a href="{% url 'pos:sale_detail' charge_order.sale.pk %}" class="btn btn-sm btn-outline-success w-100 mt-3 rounded-3">
+              Ver Venta {{ charge_order.sale.sale_number }}
+            </a>
+          {% endif %}
+        {% else %}
+          <p class="text-body-secondary small mb-3">Aún no se han enviado servicios o medicamentos de esta consulta hacia caja.</p>
+          {% if user.is_admin_role or user.is_vet_role %}
+            <a href="{% url 'clinical:consultation_charge_order' consultation.pk %}" class="btn btn-sm btn-alfavet w-100 rounded-3">
+              Crear Orden para POS
+            </a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card card-alfavet">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-shield-plus av-text-clinical me-1"></i> Vacunas / Preventivos Aplicados
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush small">
+          {% for rec in consultation.preventive_records.all %}
+            <li class="list-group-item px-0">
+              <strong>{{ rec.product_name }}</strong> <span class="text-body-secondary">({{ rec.get_record_type_display }})</span>
+              {% if rec.next_due_date %}<div class="text-body-secondary tabular-nums">Refuerzo: {{ rec.next_due_date|date:"d/m/Y" }}</div>{% endif %}
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-body-secondary">Ninguna registrada en esta consulta.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

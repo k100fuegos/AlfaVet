@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Ingreso Sin Cita{% endblock %}
+{% block page_title %}Ingreso Directo a Sala de Espera (Walk-in / Urgencia){% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 720px; border-color: var(--av-orange-border);">
+  <div class="card-header fw-semibold av-text-orange" style="background-color: var(--av-orange-soft);">
+    <i class="bi bi-lightning-fill me-1"></i> Registro Rápido de Urgencia / Walk-in
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      <div class="alert av-bg-orange-soft small mb-3 rounded-3">
+        <i class="bi bi-info-circle-fill me-1"></i> Este registro ingresa a la mascota inmediatamente en estado <strong>En Sala de Espera</strong> con la hora actual.
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.pet.label }} *</label>
+          {{ form.pet }}
+          {% if form.pet.errors %}<div class="text-danger small mt-1">{{ form.pet.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.appointment_type.label }} *</label>
+          {{ form.appointment_type }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.assigned_to.label }}</label>
+          {{ form.assigned_to }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.reason.label }} *</label>
+          {{ form.reason }}
+          {% if form.reason.errors %}<div class="text-danger small mt-1">{{ form.reason.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% url 'appointments:waiting_room' %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-alfavet-urgent px-4">
+        <i class="bi bi-door-open me-1"></i> Ingresar a Sala de Espera
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

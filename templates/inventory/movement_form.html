@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Movimiento de Stock{% endblock %}
+{% block page_title %}Movimiento de Kardex: {{ item.name }}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 720px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-arrow-left-right av-text-clinical me-1"></i> Registrar entrada, salida o ajuste
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      <div class="alert av-bg-clinical-soft small mb-3 rounded-3 tabular-nums">
+        Stock actual: <strong>{{ item.stock_quantity|floatformat:"-3" }} {{ item.unit_label }}</strong>
+        {% if item.allow_fractional %}(Permite decimales / granel){% else %}(Solo cantidades enteras){% endif %}
+      </div>
+
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">
+          {{ form.non_field_errors }}
+          Por favor revisa los datos ingresados.
+        </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.movement_type.label }} *</label>
+          {{ form.movement_type }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.quantity.label }} *</label>
+          {{ form.quantity }}
+          {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.unit_cost.label }}</label>
+          {{ form.unit_cost }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.batch_number.label }}</label>
+          {{ form.batch_number }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.expiration_date.label }}</label>
+          {{ form.expiration_date }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.reference.label }}</label>
+          {{ form.reference }}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.reason.label }}</label>
+          {{ form.reason }}
+          {% if form.reason.errors %}<div class="text-danger small mt-1">{{ form.reason.errors|striptags }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-alfavet px-4">
+        <i class="bi bi-check2-circle me-1"></i> Registrar Movimiento
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+<div class="av-sidebar-header">
+  <a href="{% url 'accounts:dashboard' %}" class="av-brand-link" data-av-tooltip="true" data-bs-title="{{ clinic_config.clinic_name|default:'AlfaVet' }}">
+    {% if clinic_config and clinic_config.logo %}
+      <img src="{{ clinic_config.logo.url }}" alt="{{ clinic_config.clinic_name|default:'AlfaVet' }}" class="av-brand-logo-img">
+    {% else %}
+      <div class="av-brand-mark" aria-hidden="true">
+        <i class="bi bi-heart-pulse-fill fs-5"></i>
+      </div>
+    {% endif %}
+    <div class="av-brand-text">
+      <div class="av-brand-title">{{ clinic_config.clinic_name|default:"AlfaVet" }}</div>
+      <div class="av-brand-subtitle">Clínica Veterinaria</div>
+    </div>
+  </a>
+  {% if is_mobile %}
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar menú"></button>
+  {% else %}
+    <button type="button" class="av-collapse-btn d-none d-lg-inline-flex" data-av-sidebar-toggle aria-label="Contraer menú lateral" title="Contraer menú lateral" aria-expanded="true">
+      <i class="bi bi-layout-sidebar-inset-reverse"></i>
+    </button>
+  {% endif %}
+</div>
+
+<nav class="nav flex-column av-sidebar-nav" aria-label="Navegación principal">
+  <div class="av-nav-section">Principal</div>
+  <a href="{% url 'accounts:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Panel Principal">
+    <i class="bi bi-speedometer2"></i>
+    <span class="av-nav-label">Panel Principal</span>
+  </a>
+
+  <div class="av-nav-divider"></div>
+  <div class="av-nav-section">Operación Clínica</div>
+  <a href="{% url 'clients:directory' %}" class="nav-link {% if request.resolver_match.app_name == 'clients' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Clientes y Mascotas">
+    <i class="bi bi-people"></i>
+    <span class="av-nav-label">Clientes y Mascotas</span>
+  </a>
+  <a href="{% url 'inventory:catalog_list' %}" class="nav-link {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Catálogo e Inventario">
+    <i class="bi bi-box-seam"></i>
+    <span class="av-nav-label">Catálogo e Inventario</span>
+  </a>
+  <a href="{% url 'appointments:waiting_room' %}" class="nav-link {% if request.resolver_match.app_name == 'appointments' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Citas y Peluquería">
+    <i class="bi bi-calendar-check"></i>
+    <span class="av-nav-label">Citas y Peluquería</span>
+  </a>
+  <a href="{% url 'clinical:home' %}" class="nav-link {% if request.resolver_match.app_name == 'clinical' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Historial Médico">
+    <i class="bi bi-clipboard2-pulse"></i>
+    <span class="av-nav-label">Historial Médico</span>
+  </a>
+  {% if user.is_admin_role or user.is_cashier_role %}
+  <a href="{% url 'pos:terminal' %}" class="nav-link {% if request.resolver_match.app_name == 'pos' %}active{% endif %}" data-av-tooltip="true" data-bs-title="POS y Caja">
+    <i class="bi bi-cart-check"></i>
+    <span class="av-nav-label">POS y Caja</span>
+  </a>
+  {% endif %}
+  <a href="{% url 'reports:reminders' %}" class="nav-link {% if request.resolver_match.url_name == 'reminders' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Recordatorios WhatsApp">
+    <i class="bi bi-whatsapp"></i>
+    <span class="av-nav-label">Recordatorios WhatsApp</span>
+  </a>
+
+  {% if user.is_admin_role %}
+  <div class="av-nav-divider"></div>
+  <div class="av-nav-section">Administración</div>
+  <a href="{% url 'reports:financial' %}" class="nav-link {% if request.resolver_match.url_name == 'financial' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Reportes Financieros">
+    <i class="bi bi-graph-up-arrow"></i>
+    <span class="av-nav-label">Reportes Financieros</span>
+  </a>
+  <a href="{% url 'reports:backups' %}" class="nav-link {% if request.resolver_match.url_name == 'backups' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Respaldos Locales">
+    <i class="bi bi-hdd-stack"></i>
+    <span class="av-nav-label">Respaldos Locales</span>
+  </a>
+  <a href="{% url 'accounts:clinic_config' %}" class="nav-link {% if request.resolver_match.url_name == 'clinic_config' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Config. Clínica e IVA">
+    <i class="bi bi-gear"></i>
+    <span class="av-nav-label">Config. Clínica e IVA</span>
+  </a>
+  <a href="{% url 'accounts:user_list' %}" class="nav-link {% if 'user_' in request.resolver_match.url_name %}active{% endif %}" data-av-tooltip="true" data-bs-title="Usuarios y Roles">
+    <i class="bi bi-person-badge"></i>
+    <span class="av-nav-label">Usuarios y Roles</span>
+  </a>
+  <a href="{% url 'accounts:audit_list' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_list' %}active{% endif %}" data-av-tooltip="true" data-bs-title="Auditoría">
+    <i class="bi bi-shield-check"></i>
+    <span class="av-nav-label">Auditoría</span>
+  </a>
+  {% endif %}
+</nav>
+
+<div class="av-sidebar-footer">
+  <div class="av-footer-full">
+    <div class="d-flex align-items-center gap-2 av-footer-title mb-1">
+      <span class="av-footer-dot" aria-hidden="true"></span>
+      <span>Modo Local Offline</span>
+    </div>
+    <div class="av-footer-meta tabular-nums">
+      Moneda: {{ clinic_config.currency_symbol|default:"$" }} · IVA {{ clinic_config.tax_rate|default:"13.00" }}%
+    </div>
+  </div>
+  <div class="av-footer-compact" data-av-tooltip="true" data-bs-title="Modo Local Offline · {{ clinic_config.currency_symbol|default:'$' }} · IVA {{ clinic_config.tax_rate|default:'13.00' }}%">
+    <i class="bi bi-wifi-off fs-6"></i>
+  </div>
+</div>

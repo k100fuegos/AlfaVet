@@ -1,0 +1,92 @@
+<div class="card card-alfavet">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Tutor / Cliente</th>
+          <th>Teléfono / DUI</th>
+          <th>Mascotas Registradas y Alertas</th>
+          <th class="text-end pe-3">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for owner in page_obj %}
+          <tr class="{% if not owner.is_active %}table-secondary{% endif %}">
+            <td class="ps-3">
+              <a href="{% url 'clients:owner_detail' owner.pk %}" class="fw-semibold text-decoration-none text-body">
+                {{ owner.full_name }}
+              </a>
+              {% if not owner.is_active %}
+                <span class="badge rounded-pill bg-secondary ms-1">Inactivo</span>
+              {% endif %}
+              {% if owner.address %}
+                <div class="small text-body-secondary mt-1"><i class="bi bi-geo-alt me-1"></i>{{ owner.address|truncatechars:55 }}</div>
+              {% endif %}
+            </td>
+            <td class="small tabular-nums">
+              <div>
+                <i class="bi bi-telephone me-1 av-text-clinical"></i>{{ owner.phone_whatsapp }}
+                {% if owner.whatsapp_digits %}
+                  <a href="https://wa.me/{{ owner.whatsapp_digits }}" target="_blank" rel="noopener" class="text-success ms-1" title="Abrir WhatsApp">
+                    <i class="bi bi-whatsapp"></i>
+                  </a>
+                {% endif %}
+              </div>
+              {% if owner.document_id %}
+                <div class="text-body-secondary">Doc: {{ owner.document_id }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                {% for pet in owner.pets.all %}
+                  <a href="{% url 'clients:pet_detail' pet.pk %}" class="btn btn-sm rounded-pill {% if pet.active_alerts %}btn-outline-danger{% else %}btn-outline-secondary{% endif %} py-0 px-2">
+                    <i class="bi {{ pet.species.icon_class }} me-1"></i>
+                    <strong>{{ pet.name }}</strong>
+                    <span class="opacity-75">({{ pet.code }})</span>
+                    {% if pet.active_alerts %}
+                      <span class="badge rounded-pill bg-danger ms-1 tabular-nums">{{ pet.active_alerts.count }}</span>
+                    {% endif %}
+                  </a>
+                {% empty %}
+                  <span class="text-body-secondary small">Sin mascotas registradas</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="text-end pe-3 text-nowrap">
+              <a href="{% url 'clients:pet_create_for_owner' owner.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3" title="Agregar mascota">
+                <i class="bi bi-plus-lg"></i> Mascota
+              </a>
+              <a href="{% url 'clients:owner_detail' owner.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">
+                Ver Ficha
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-body-secondary py-5">
+              {% if query %}
+                No se encontraron tutores ni mascotas para "<strong>{{ query }}</strong>".
+              {% else %}
+                Aún no hay tutores registrados. Haz clic en <strong>Nuevo Tutor</strong> para iniciar.
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer d-flex justify-content-between align-items-center py-2 px-3">
+      <small class="text-body-secondary tabular-nums">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} tutores)</small>
+      <div class="btn-group btn-group-sm">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_inactive %}&show_inactive=1{% endif %}" class="btn btn-outline-secondary">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_inactive %}&show_inactive=1{% endif %}" class="btn btn-outline-secondary">Siguiente</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>

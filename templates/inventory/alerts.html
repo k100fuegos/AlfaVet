@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Alertas de Inventario{% endblock %}
+{% block page_title %}Semáforo de Caducidad y Stock Mínimo{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card card-alfavet h-100 border-danger">
+      <div class="card-body p-3">
+        <div class="small text-danger fw-bold text-uppercase" style="letter-spacing: 0.04em;">Vencidos</div>
+        <div class="fs-2 fw-bold text-danger tabular-nums mt-1">{{ expired_items|length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-alfavet h-100 border-danger-subtle">
+      <div class="card-body p-3">
+        <div class="small text-danger fw-bold text-uppercase" style="letter-spacing: 0.04em;">Vencen ≤ 30 días</div>
+        <div class="fs-2 fw-bold tabular-nums mt-1">{{ expiring_30_items|length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-alfavet h-100" style="border-color: var(--av-orange-border);">
+      <div class="card-body p-3">
+        <div class="small av-text-orange fw-bold text-uppercase" style="letter-spacing: 0.04em;">Vencen 31–60 días</div>
+        <div class="fs-2 fw-bold av-text-orange tabular-nums mt-1">{{ expiring_60_items|length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-alfavet h-100" style="border-color: var(--av-clinical-border);">
+      <div class="card-body p-3">
+        <div class="small av-text-clinical fw-bold text-uppercase" style="letter-spacing: 0.04em;">Stock Bajo</div>
+        <div class="fs-2 fw-bold av-text-clinical tabular-nums mt-1">{{ low_stock_items|length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold text-danger">
+        <i class="bi bi-calendar-x me-1"></i> Semáforo de Caducidad (Farmacia y Biológicos)
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="ps-3">Producto / Lote</th>
+              <th>Estado</th>
+              <th class="text-end">Stock</th>
+              <th class="pe-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in expired_items %}
+              <tr class="table-danger">
+                <td class="ps-3"><strong>{{ item.name }}</strong><div class="small text-body-secondary">Lote: {{ item.batch_number|default:"—" }}</div></td>
+                <td><span class="badge rounded-pill bg-danger tabular-nums">Vencido {{ item.expiration_date|date:"d/m/Y" }}</span></td>
+                <td class="text-end fw-bold tabular-nums">{{ item.stock_quantity|floatformat:"-3" }}</td>
+                <td class="text-end pe-3"><a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-sm btn-outline-dark rounded-3">Ver</a></td>
+              </tr>
+            {% endfor %}
+            {% for item in expiring_30_items %}
+              <tr>
+                <td class="ps-3"><strong>{{ item.name }}</strong><div class="small text-body-secondary">Lote: {{ item.batch_number|default:"—" }}</div></td>
+                <td><span class="badge rounded-pill bg-danger-subtle text-danger border border-danger tabular-nums">{{ item.days_to_expire }} días ({{ item.expiration_date|date:"d/m/Y" }})</span></td>
+                <td class="text-end fw-bold tabular-nums">{{ item.stock_quantity|floatformat:"-3" }}</td>
+                <td class="text-end pe-3"><a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Ver</a></td>
+              </tr>
+            {% endfor %}
+            {% for item in expiring_60_items %}
+              <tr>
+                <td class="ps-3"><strong>{{ item.name }}</strong><div class="small text-body-secondary">Lote: {{ item.batch_number|default:"—" }}</div></td>
+                <td><span class="badge rounded-pill av-bg-orange-soft tabular-nums">{{ item.days_to_expire }} días ({{ item.expiration_date|date:"d/m/Y" }})</span></td>
+                <td class="text-end fw-bold tabular-nums">{{ item.stock_quantity|floatformat:"-3" }}</td>
+                <td class="text-end pe-3"><a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Ver</a></td>
+              </tr>
+            {% endfor %}
+            {% if not expired_items and not expiring_30_items and not expiring_60_items %}
+              <tr><td colspan="4" class="text-center text-body-secondary py-5">No hay productos próximos a vencer en los siguientes 60 días.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold av-text-clinical">
+        <i class="bi bi-box-seam me-1"></i> Productos en Stock Mínimo o Agotados
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="ps-3">Producto</th>
+              <th class="text-end">Actual</th>
+              <th class="text-end">Mínimo</th>
+              <th class="pe-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in low_stock_items %}
+              <tr>
+                <td class="ps-3"><strong>{{ item.name }}</strong><div class="small text-body-secondary">{{ item.category.name }}</div></td>
+                <td class="text-end fw-bold text-danger tabular-nums">{{ item.stock_quantity|floatformat:"-3" }} {{ item.unit_label }}</td>
+                <td class="text-end text-body-secondary tabular-nums">{{ item.min_stock|floatformat:"-3" }}</td>
+                <td class="text-end pe-3"><a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Ver</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-body-secondary py-5">Todos los productos tienen stock por encima del mínimo.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,525 @@
+{% extends "base.html" %}
+
+{% block title %}Terminal POS{% endblock %}
+{% block page_title %}Punto de Venta (POS){% endblock %}
+
+{% block content %}
+{% if not open_session %}
+  <div class="card card-alfavet mx-auto mt-3" style="max-width: 500px; border-color: var(--av-orange-border);">
+    <div class="card-body p-4 p-md-5 text-center">
+      <div class="mb-3">
+        <span class="kpi-icon-badge av-bg-orange-soft mx-auto" style="width: 60px; height: 60px; font-size: 1.7rem;">
+          <i class="bi bi-cash-stack"></i>
+        </span>
+      </div>
+      <h2 class="h4 fw-bold">Caja Cerrada</h2>
+      <p class="text-body-secondary small">Para comenzar a cobrar en el POS debes realizar la apertura de caja con el efectivo base de cambio.</p>
+
+      <form method="post" action="{% url 'pos:cash_open' %}" class="text-start mt-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'pos:terminal' %}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Monto inicial en caja ({{ clinic_config.currency_symbol|default:"$" }})</label>
+          <input type="number" name="opening_amount" value="0.00" step="0.01" min="0" class="form-control form-control-lg tabular-nums fw-bold" required>
+        </div>
+        <button type="submit" class="btn btn-alfavet btn-lg w-100 rounded-3">
+          <i class="bi bi-unlock me-1"></i> Abrir Caja e Ir al POS
+        </button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="card card-alfavet mb-3">
+    <div class="card-body py-2 px-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <div class="small d-flex flex-wrap align-items-center gap-2 tabular-nums">
+        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+          <i class="bi bi-unlock-fill me-1"></i>Caja #{{ open_session.pk }} Abierta
+        </span>
+        <span class="text-body-secondary">Fiscal: <strong class="text-body">{{ config.currency_symbol }} USD · IVA {{ config.tax_rate }}% ({{ config.get_tax_mode_display }})</strong></span>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'pos:sale_list' %}" class="btn btn-outline-secondary btn-sm rounded-3">
+          <i class="bi bi-receipt-cutoff me-1"></i> Historial Ventas
+        </a>
+        <a href="{% url 'pos:cash_session' %}" class="btn btn-alfavet-outline-urgent btn-sm rounded-3">
+          <i class="bi bi-cash-coin me-1"></i> Arqueo / Cierre de Caja
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <!-- Columna Izquierda: Buscador, Lector y Órdenes Pendientes -->
+    <div class="col-lg-5">
+      <div class="card card-alfavet mb-3">
+        <div class="card-header fw-semibold">
+          <i class="bi bi-upc-scan av-text-brand me-1"></i> Buscar Producto / Servicio o Escanear Código
+        </div>
+        <div class="card-body">
+          <input
+            type="text"
+            id="posSearchInput"
+            class="form-control form-control-lg mb-2"
+            placeholder="Escanea código de barras o escribe nombre..."
+            autofocus
+            autocomplete="off"
+          >
+          <div id="posCatalogResults" class="list-group pos-results-list rounded-3"></div>
+        </div>
+      </div>
+
+      <div class="card card-alfavet">
+        <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-clipboard2-pulse av-text-orange me-1"></i> Órdenes Clínicas / Estética por Cobrar</span>
+          <span class="badge rounded-pill {% if pending_orders %}av-bg-orange-soft{% else %}bg-light text-dark border{% endif %} tabular-nums">{{ pending_orders|length }}</span>
+        </div>
+        <div class="list-group list-group-flush pos-orders-list">
+          {% for order in pending_orders %}
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-2 py-2">
+              <div class="small min-w-0">
+                <strong class="text-body">Orden #{{ order.pk }} — {{ order.pet.name }}</strong>
+                <div class="text-body-secondary text-truncate">{{ order.owner.full_name }} · <span class="tabular-nums">{{ order.items.count }} ítem(s)</span></div>
+              </div>
+              <button type="button" class="btn btn-sm btn-alfavet-outline-clinical rounded-3 flex-shrink-0 tabular-nums load-order-btn" data-order-id="{{ order.pk }}">
+                Cargar ({{ config.currency_symbol }}{{ order.estimated_total }})
+              </button>
+            </div>
+          {% empty %}
+            <div class="list-group-item text-body-secondary small text-center py-4">
+              No hay órdenes pendientes desde consulta o peluquería.
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Carrito y Cobro -->
+    <div class="col-lg-7">
+      <div class="card card-alfavet">
+        <div class="card-body p-3 p-xl-4">
+          <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-7">
+              <label class="form-label small fw-semibold mb-1">Cliente (Opcional — Mostrador por defecto)</label>
+              <select id="posOwnerSelect" class="form-select form-select-sm">
+                <option value="">Cliente de Mostrador</option>
+                {% for o in owners %}
+                  <option value="{{ o.pk }}">{{ o.full_name }} ({{ o.phone_whatsapp }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-5 text-md-end">
+              <div id="activeOrderBadge" class="small av-text-brand fw-semibold d-none">
+                <span class="badge rounded-pill av-bg-brand-soft tabular-nums">Orden Clínica #<span id="activeOrderIdLabel"></span></span>
+                <button type="button" id="clearOrderBtn" class="btn btn-link btn-sm text-danger p-0 ms-1">Quitar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive border rounded-3 mb-3 pos-cart-wrap">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="sticky-top">
+                <tr>
+                  <th class="ps-2">Ítem</th>
+                  <th style="width: 95px;">Cant.</th>
+                  <th style="width: 95px;">P. Unit</th>
+                  <th class="text-end" style="width: 90px;">Subtotal</th>
+                  <th style="width: 40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="posCartBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Totales El Salvador -->
+          <div class="row g-3 align-items-start mb-3">
+            <div class="col-md-6">
+              <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Descuento Global ({{ config.currency_symbol }})</label>
+                <input type="number" id="posDiscountInput" value="0.00" step="0.01" min="0" class="form-control form-control-sm tabular-nums">
+              </div>
+              <div>
+                <label class="form-label small fw-semibold mb-1">Notas de venta</label>
+                <input type="text" id="posNotesInput" class="form-control form-control-sm" placeholder="Opcional">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 bg-light-subtle rounded-3 border small tabular-nums">
+                <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Subtotal Gravado Neto:</span><strong id="sumTaxable">0.00</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Ventas Exentas:</span><strong id="sumExempt">0.00</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">IVA ({{ config.tax_rate }}%):</span><strong id="sumTax">0.00</strong></div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between fs-5 fw-bold text-success">
+                  <span>TOTAL:</span>
+                  <span>{{ config.currency_symbol }}<span id="sumTotal">0.00</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pagos (Simple o Mixto) -->
+          <div class="border rounded-3 p-3 bg-light-subtle mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-bold text-uppercase text-body-secondary" style="letter-spacing: 0.04em;">Métodos de Pago (Soporta Pago Mixto)</span>
+              <button type="button" id="addPaymentBtn" class="btn btn-sm btn-alfavet-outline-clinical rounded-3 py-0">+ Otro Pago</button>
+            </div>
+            <div id="posPaymentsContainer" class="d-flex flex-column gap-2"></div>
+            <div class="d-flex justify-content-between small mt-2 pt-2 border-top tabular-nums">
+              <span class="text-body-secondary">Recibido: <strong class="text-body" id="payReceivedDisplay">$0.00</strong></span>
+              <span class="fs-6 text-body-secondary">Vuelto: <strong id="payChangeDisplay" class="av-text-brand">$0.00</strong></span>
+            </div>
+          </div>
+
+          <div id="posErrorAlert" class="alert alert-danger small rounded-3 d-none"></div>
+          <div id="posSuccessAlert" class="alert alert-success rounded-3 d-none"></div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button type="button" id="resetCartBtn" class="btn btn-outline-secondary rounded-3">Limpiar</button>
+            <button type="button" id="checkoutBtn" class="btn btn-alfavet btn-lg px-4 fw-semibold rounded-3">
+              <i class="bi bi-check2-circle me-1"></i> Cobrar y Emitir Ticket
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if open_session %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const catalog = {{ catalog_json|safe }};
+  const pendingOrders = {{ pending_orders_json|safe }};
+  const taxRate = parseFloat("{{ config.tax_rate }}") || 0;
+  const taxMode = "{{ config.tax_mode }}";
+  const currency = "{{ config.currency_symbol|default:'$' }}";
+  const preselectedOrderId = "{{ preselected_order_id }}";
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+
+  let cart = [];
+  let activeChargeOrderId = null;
+
+  const searchInput = document.getElementById("posSearchInput");
+  const catalogResults = document.getElementById("posCatalogResults");
+  const cartBody = document.getElementById("posCartBody");
+  const ownerSelect = document.getElementById("posOwnerSelect");
+  const discountInput = document.getElementById("posDiscountInput");
+  const notesInput = document.getElementById("posNotesInput");
+  const paymentsContainer = document.getElementById("posPaymentsContainer");
+  const errorAlert = document.getElementById("posErrorAlert");
+  const successAlert = document.getElementById("posSuccessAlert");
+  const activeOrderBadge = document.getElementById("activeOrderBadge");
+  const activeOrderIdLabel = document.getElementById("activeOrderIdLabel");
+
+  function renderCatalogList(term = "") {
+    const q = term.trim().toLowerCase();
+    const matches = catalog.filter(it =>
+      !q || it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q) || it.category.toLowerCase().includes(q)
+    ).slice(0, 20);
+
+    catalogResults.innerHTML = "";
+    if (!matches.length) {
+      catalogResults.innerHTML = '<div class="list-group-item small text-body-secondary">Sin coincidencias en catálogo.</div>';
+      return;
+    }
+
+    matches.forEach(it => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2";
+      const stockTag = it.type === "PRODUCT" ? ` · Stock: ${parseFloat(it.stock)}` : " · Servicio";
+      btn.innerHTML = `
+        <div class="text-start small min-w-0 me-2">
+          <div class="fw-semibold text-truncate">${it.name}</div>
+          <div class="text-body-secondary text-truncate tabular-nums">${it.sku ? it.sku + " · " : ""}${it.category}${stockTag}</div>
+        </div>
+        <span class="badge rounded-pill av-bg-brand-soft tabular-nums flex-shrink-0">${currency}${parseFloat(it.price).toFixed(2)}</span>
+      `;
+      btn.addEventListener("click", () => addItemToCart(it));
+      catalogResults.appendChild(btn);
+    });
+  }
+
+  function addItemToCart(item, qty = 1, customPrice = null) {
+    const existing = cart.find(c => c.catalog_item_id === item.id && customPrice === null);
+    if (existing) {
+      existing.quantity = parseFloat((existing.quantity + qty).toFixed(3));
+    } else {
+      cart.push({
+        catalog_item_id: item.id,
+        description: item.name,
+        quantity: qty,
+        unit_price: customPrice !== null ? customPrice : parseFloat(item.price),
+        allow_fractional: item.allow_fractional,
+        is_tax_exempt: item.is_tax_exempt,
+        type: item.type
+      });
+    }
+    renderCart();
+  }
+
+  function computeTotals() {
+    let exemptRaw = 0;
+    let taxableRaw = 0;
+    cart.forEach(c => {
+      const lt = Math.round((c.quantity * c.unit_price) * 100) / 100;
+      if (c.is_tax_exempt) exemptRaw += lt;
+      else taxableRaw += lt;
+    });
+    const gross = exemptRaw + taxableRaw;
+    const disc = Math.min(Math.max(parseFloat(discountInput.value) || 0, 0), gross);
+    let taxAfter = taxableRaw;
+    let exAfter = exemptRaw;
+    if (disc > 0 && gross > 0) {
+      const taxShare = Math.round((disc * (taxableRaw / gross)) * 100) / 100;
+      taxAfter = taxableRaw - taxShare;
+      exAfter = exemptRaw - (disc - taxShare);
+    }
+
+    let taxNet = 0;
+    let taxAmt = 0;
+    if (taxMode === "INCLUDED") {
+      taxNet = Math.round((taxAfter / (1 + taxRate / 100)) * 100) / 100;
+      taxAmt = Math.round((taxAfter - taxNet) * 100) / 100;
+    } else {
+      taxNet = Math.round(taxAfter * 100) / 100;
+      taxAmt = Math.round((taxNet * (taxRate / 100)) * 100) / 100;
+    }
+    const total = Math.round((exAfter + taxNet + taxAmt) * 100) / 100;
+
+    document.getElementById("sumTaxable").textContent = currency + taxNet.toFixed(2);
+    document.getElementById("sumExempt").textContent = currency + exAfter.toFixed(2);
+    document.getElementById("sumTax").textContent = currency + taxAmt.toFixed(2);
+    document.getElementById("sumTotal").textContent = total.toFixed(2);
+    return total;
+  }
+
+  function syncDefaultPayment(total) {
+    const rows = paymentsContainer.querySelectorAll(".pay-row");
+    if (rows.length === 1) {
+      const amtInput = rows[0].querySelector(".pay-amount");
+      if (!amtInput.dataset.touched) {
+        amtInput.value = total.toFixed(2);
+      }
+    }
+    recalcPayments();
+  }
+
+  function recalcPayments() {
+    const total = computeTotals();
+    let received = 0;
+    paymentsContainer.querySelectorAll(".pay-amount").forEach(inp => {
+      received += parseFloat(inp.value) || 0;
+    });
+    const change = Math.max(received - total, 0);
+    document.getElementById("payReceivedDisplay").textContent = currency + received.toFixed(2);
+    document.getElementById("payChangeDisplay").textContent = currency + change.toFixed(2);
+  }
+
+  function renderCart() {
+    cartBody.innerHTML = "";
+    if (!cart.length) {
+      cartBody.innerHTML = '<tr><td colspan="5" class="text-center text-body-secondary small py-4">Carrito vacío. Escanea o selecciona ítems de la izquierda.</td></tr>';
+    } else {
+      cart.forEach((line, idx) => {
+        const sub = (line.quantity * line.unit_price).toFixed(2);
+        const step = (line.allow_fractional || line.type === "SERVICE") ? "0.001" : "1";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="ps-2 small"><strong>${line.description}</strong>${line.is_tax_exempt ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Exento</span>' : ''}</td>
+          <td><input type="number" class="form-control form-control-sm cart-qty tabular-nums" value="${line.quantity}" step="${step}" min="0.001"></td>
+          <td><input type="number" class="form-control form-control-sm cart-price tabular-nums" value="${line.unit_price.toFixed(2)}" step="0.01" min="0"></td>
+          <td class="text-end fw-semibold small tabular-nums">${currency}${sub}</td>
+          <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger rounded-3 py-0 px-1 remove-line">&times;</button></td>
+        `;
+        tr.querySelector(".cart-qty").addEventListener("change", (e) => {
+          line.quantity = Math.max(parseFloat(e.target.value) || 1, 0.001);
+          renderCart();
+        });
+        tr.querySelector(".cart-price").addEventListener("change", (e) => {
+          line.unit_price = Math.max(parseFloat(e.target.value) || 0, 0);
+          renderCart();
+        });
+        tr.querySelector(".remove-line").addEventListener("click", () => {
+          cart.splice(idx, 1);
+          renderCart();
+        });
+        cartBody.appendChild(tr);
+      });
+    }
+    const total = computeTotals();
+    syncDefaultPayment(total);
+  }
+
+  function addPaymentRow(defaultMethod = "CASH", amount = "0.00") {
+    const div = document.createElement("div");
+    div.className = "row g-2 align-items-center pay-row";
+    div.innerHTML = `
+      <div class="col-4">
+        <select class="form-select form-select-sm pay-method">
+          {% for code, label in payment_methods %}
+            <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-3">
+        <input type="number" class="form-control form-control-sm pay-amount tabular-nums" value="${amount}" step="0.01" min="0.01">
+      </div>
+      <div class="col-4">
+        <input type="text" class="form-control form-control-sm pay-ref" placeholder="Ref. (opcional)">
+      </div>
+      <div class="col-1 text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-3 py-0 px-1 remove-pay">&times;</button>
+      </div>
+    `;
+    div.querySelector(".pay-method").value = defaultMethod;
+    const amtInput = div.querySelector(".pay-amount");
+    amtInput.addEventListener("input", () => {
+      amtInput.dataset.touched = "1";
+      recalcPayments();
+    });
+    div.querySelector(".remove-pay").addEventListener("click", () => {
+      if (paymentsContainer.querySelectorAll(".pay-row").length > 1) {
+        div.remove();
+        recalcPayments();
+      }
+    });
+    paymentsContainer.appendChild(div);
+    recalcPayments();
+  }
+
+  function loadPendingOrder(orderId) {
+    const found = pendingOrders.find(o => String(o.id) === String(orderId));
+    if (!found) return;
+    activeChargeOrderId = found.id;
+    activeOrderIdLabel.textContent = found.id;
+    activeOrderBadge.classList.remove("d-none");
+    ownerSelect.value = String(found.owner_id || "");
+    cart = found.items.map(it => ({
+      catalog_item_id: it.catalog_item_id,
+      description: it.description,
+      quantity: parseFloat(it.quantity),
+      unit_price: parseFloat(it.unit_price),
+      allow_fractional: it.allow_fractional,
+      is_tax_exempt: it.is_tax_exempt,
+      type: "ORDER"
+    }));
+    if (found.notes) notesInput.value = found.notes;
+    renderCart();
+  }
+
+  searchInput.addEventListener("input", () => renderCatalogList(searchInput.value));
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return;
+      const exactSku = catalog.find(it => it.sku && it.sku.toLowerCase() === q);
+      const firstMatch = exactSku || catalog.find(it => it.name.toLowerCase().includes(q));
+      if (firstMatch) {
+        addItemToCart(firstMatch);
+        searchInput.value = "";
+        renderCatalogList("");
+      }
+    }
+  });
+
+  discountInput.addEventListener("input", () => syncDefaultPayment(computeTotals()));
+  document.getElementById("addPaymentBtn").addEventListener("click", () => addPaymentRow("CARD", "0.00"));
+  document.getElementById("clearOrderBtn").addEventListener("click", () => {
+    activeChargeOrderId = null;
+    activeOrderBadge.classList.add("d-none");
+  });
+  document.getElementById("resetCartBtn").addEventListener("click", () => {
+    cart = [];
+    activeChargeOrderId = null;
+    activeOrderBadge.classList.add("d-none");
+    ownerSelect.value = "";
+    discountInput.value = "0.00";
+    notesInput.value = "";
+    paymentsContainer.innerHTML = "";
+    addPaymentRow("CASH", "0.00");
+    errorAlert.classList.add("d-none");
+    successAlert.classList.add("d-none");
+    renderCart();
+    searchInput.focus();
+  });
+
+  document.querySelectorAll(".load-order-btn").forEach(btn => {
+    btn.addEventListener("click", () => loadPendingOrder(btn.getAttribute("data-order-id")));
+  });
+
+  document.getElementById("checkoutBtn").addEventListener("click", async () => {
+    errorAlert.classList.add("d-none");
+    successAlert.classList.add("d-none");
+
+    const payments = [];
+    paymentsContainer.querySelectorAll(".pay-row").forEach(row => {
+      const amt = parseFloat(row.querySelector(".pay-amount").value) || 0;
+      if (amt > 0) {
+        payments.push({
+          method: row.querySelector(".pay-method").value,
+          amount: amt.toFixed(2),
+          reference: row.querySelector(".pay-ref").value.trim()
+        });
+      }
+    });
+
+    try {
+      const resp = await fetch("{% url 'pos:checkout' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({
+          items: cart,
+          payments: payments,
+          owner_id: ownerSelect.value || null,
+          charge_order_id: activeChargeOrderId,
+          global_discount: discountInput.value || "0.00",
+          notes: notesInput.value || ""
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        errorAlert.textContent = data.error || "No se pudo completar la venta.";
+        errorAlert.classList.remove("d-none");
+        return;
+      }
+
+      successAlert.innerHTML = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="tabular-nums">
+            <strong>¡Venta ${data.sale_number} cobrada!</strong> Total: ${currency}${data.total} · Vuelto: ${currency}${data.change_due}
+          </div>
+          <div class="d-flex gap-2">
+            <a href="${data.ticket_url}" target="_blank" class="btn btn-sm btn-alfavet rounded-3"><i class="bi bi-printer me-1"></i> Imprimir Ticket</a>
+            <a href="${data.detail_url}" class="btn btn-sm btn-outline-dark rounded-3">Ver Detalle</a>
+          </div>
+        </div>
+      `;
+      successAlert.classList.remove("d-none");
+      cart = [];
+      activeChargeOrderId = null;
+      activeOrderBadge.classList.add("d-none");
+      paymentsContainer.innerHTML = "";
+      addPaymentRow("CASH", "0.00");
+      renderCart();
+    } catch (err) {
+      errorAlert.textContent = "Error de comunicación local con el servidor.";
+      errorAlert.classList.remove("d-none");
+    }
+  });
+
+  renderCatalogList("");
+  addPaymentRow("CASH", "0.00");
+  renderCart();
+  if (preselectedOrderId) {
+    loadPendingOrder(preselectedOrderId);
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

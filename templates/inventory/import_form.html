@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Importar Catálogo Excel{% endblock %}
+{% block page_title %}Importación Masiva de Catálogo (Excel .xlsx){% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-4" style="max-width: 760px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-file-earmark-excel av-text-clinical me-1"></i> Carga masiva mediante plantilla
+  </div>
+  <div class="card-body p-4">
+    <p class="text-body-secondary small">
+      Descarga la plantilla oficial en Excel, llena los productos y servicios de la veterinaria y súbela aquí para cargar inventario inicial automáticamente al Kardex.
+    </p>
+    <div class="mb-4">
+      <a href="{% url 'inventory:import_template' %}" class="btn btn-alfavet-outline-clinical btn-sm rounded-3">
+        <i class="bi bi-download me-1"></i> Descargar Plantilla Excel (.xlsx)
+      </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">{{ form.excel_file.label }}</label>
+        {{ form.excel_file }}
+        {% if form.excel_file.errors %}<div class="text-danger small mt-1">{{ form.excel_file.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="d-flex justify-content-between pt-2 border-top">
+        <a href="{% url 'inventory:catalog_list' %}" class="btn btn-outline-secondary">Volver al Catálogo</a>
+        <button type="submit" class="btn btn-alfavet px-4">
+          <i class="bi bi-upload me-1"></i> Importar Archivo
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if result %}
+  <div class="card card-alfavet" style="max-width: 760px;">
+    <div class="card-header fw-semibold">Resultado de la Importación</div>
+    <div class="card-body">
+      <p class="mb-2 d-flex flex-wrap gap-2 tabular-nums">
+        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">Creados: {{ result.created }}</span>
+        <span class="badge rounded-pill av-bg-clinical-soft px-3 py-2">Actualizados: {{ result.updated }}</span>
+        <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">Errores: {{ result.errors|length }}</span>
+      </p>
+      {% if result.errors %}
+        <ul class="small text-danger mb-0 mt-3">
+          {% for err in result.errors %}
+            <li>{{ err }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes Financieros{% endblock %}
+{% block page_title %}Reportes Financieros y Exportación Excel{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Desde</label>
+        <input type="date" name="start_date" value="{{ start_date_str }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Hasta</label>
+        <input type="date" name="end_date" value="{{ end_date_str }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+        <button type="submit" class="btn btn-alfavet btn-sm rounded-3">Consultar Rango</button>
+        <a href="{% url 'reports:export_sales_excel' %}?start_date={{ start_date_str }}&end_date={{ end_date_str }}" class="btn btn-outline-success btn-sm rounded-3">
+          <i class="bi bi-file-earmark-excel me-1"></i> Excel Ventas
+        </a>
+        <a href="{% url 'reports:export_cash_excel' %}?start_date={{ start_date_str }}&end_date={{ end_date_str }}" class="btn btn-alfavet-outline-clinical btn-sm rounded-3">
+          <i class="bi bi-file-earmark-excel me-1"></i> Excel Cortes de Caja
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card card-alfavet kpi-card h-100"><div class="card-body p-3 p-xl-4">
+      <div class="small text-body-secondary fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Ventas Totales</div>
+      <div class="fs-3 fw-bold text-success tabular-nums mt-1">${{ report.gross_total }}</div>
+      <div class="small text-body-secondary mt-1 tabular-nums">{{ report.sales_count }} ventas ({{ report.voided_count }} anuladas)</div>
+    </div></div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card card-alfavet kpi-card h-100"><div class="card-body p-3 p-xl-4">
+      <div class="small text-body-secondary fw-semibold text-uppercase" style="letter-spacing: 0.04em;">IVA Recaudado (13%)</div>
+      <div class="fs-3 fw-bold text-body tabular-nums mt-1">${{ report.tax_total }}</div>
+      <div class="small text-body-secondary mt-1 tabular-nums">Gravado neto: ${{ report.taxable_subtotal }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card card-alfavet kpi-card h-100"><div class="card-body p-3 p-xl-4">
+      <div class="small text-body-secondary fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Costo Mercancía</div>
+      <div class="fs-3 fw-bold text-body-secondary tabular-nums mt-1">${{ report.estimated_cost }}</div>
+      <div class="small text-body-secondary mt-1">Según costo registrado en Kardex</div>
+    </div></div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card card-alfavet kpi-card h-100"><div class="card-body p-3 p-xl-4">
+      <div class="small text-body-secondary fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Utilidad Bruta Estimada</div>
+      <div class="fs-3 fw-bold av-text-brand tabular-nums mt-1">${{ report.estimated_profit }}</div>
+      <div class="small text-body-secondary mt-1">Ventas netas sin IVA menos costo</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-wallet2 av-text-clinical me-1"></i> Desglose por Método de Pago
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for code, info in report.payment_totals.items %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <span>{{ info.label }}</span>
+            <strong class="tabular-nums">${{ info.total }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-bar-chart-line av-text-brand me-1"></i> Top 10 Productos y Servicios Más Vendidos
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr><th class="ps-3">Descripción</th><th class="text-end">Cantidad</th><th class="text-end pe-3">Monto</th></tr>
+          </thead>
+          <tbody>
+            {% for row in report.top_items %}
+              <tr>
+                <td class="ps-3 small">{{ row.description_snapshot }}</td>
+                <td class="text-end small tabular-nums">{{ row.total_qty|floatformat:"-3" }}</td>
+                <td class="text-end pe-3 fw-semibold tabular-nums">${{ row.total_amount }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-body-secondary py-5">Sin ventas en este período.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

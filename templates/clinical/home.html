@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Panel Clínico{% endblock %}
+{% block page_title %}Panel Clínico — Consultas y Órdenes{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <p class="text-body-secondary mb-0">Atención médica SOAP, carnet preventivo y seguimiento de órdenes hacia caja.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'clinical:pending_orders' %}" class="btn {% if pending_orders %}btn-alfavet-outline-urgent{% else %}btn-alfavet-outline-clinical{% endif %}">
+      <i class="bi bi-receipt me-1"></i> Órdenes Pendientes (<span class="tabular-nums">{{ pending_orders|length }}</span>)
+    </a>
+    <a href="{% url 'clients:directory' %}" class="btn btn-alfavet">
+      <i class="bi bi-search me-1"></i> Buscar Paciente
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-door-open av-text-orange me-1"></i> Pacientes Listos para Consulta Hoy</span>
+        <span class="badge rounded-pill {% if active_patients %}av-bg-orange-soft{% else %}bg-light text-dark border{% endif %} tabular-nums">{{ active_patients|length }}</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for appt in active_patients %}
+          <div class="list-group-item d-flex justify-content-between align-items-center gap-3 py-3">
+            <div class="min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                <strong class="text-body">{{ appt.pet.name }}</strong>
+                <span class="small text-body-secondary">({{ appt.pet.species.name }}) · {{ appt.pet.owner.full_name }}</span>
+                {% for alert in appt.pet.active_alerts %}
+                  <span class="badge rounded-pill bg-danger">{{ alert.label }}</span>
+                {% endfor %}
+              </div>
+              <div class="small text-body-secondary mt-1 tabular-nums">{{ appt.start_datetime|date:"H:i" }} · {{ appt.reason }}</div>
+            </div>
+            {% if user.is_admin_role or user.is_vet_role %}
+              <a href="{% url 'clinical:consultation_create' %}?appointment={{ appt.pk }}" class="btn btn-sm btn-alfavet rounded-3 text-nowrap flex-shrink-0">
+                <i class="bi bi-clipboard2-pulse me-1"></i> Atender SOAP
+              </a>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="list-group-item text-body-secondary small py-5 text-center">
+            No hay pacientes esperando consulta médica en este momento.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-alfavet h-100">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-clock-history av-text-clinical me-1"></i> Últimas Consultas Médicas
+      </div>
+      <div class="list-group list-group-flush">
+        {% for cons in recent_consultations %}
+          <a href="{% url 'clinical:consultation_detail' cons.pk %}" class="list-group-item list-group-item-action py-3">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <strong class="text-body">{{ cons.pet.name }} <span class="text-body-secondary fw-normal small">({{ cons.pet.code }})</span></strong>
+              <small class="text-body-secondary tabular-nums">{{ cons.consultation_date|date:"d/m/Y H:i" }}</small>
+            </div>
+            <div class="small text-body-secondary mt-1">
+              Dr(a). {{ cons.vet.get_display_name }} · {{ cons.assessment|default:cons.subjective|truncatechars:85 }}
+            </div>
+          </a>
+        {% empty %}
+          <div class="list-group-item text-body-secondary small py-5 text-center">
+            Aún no hay consultas médicas registradas.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

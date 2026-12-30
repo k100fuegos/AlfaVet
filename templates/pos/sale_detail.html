@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Venta {{ sale.sale_number }}{% endblock %}
+{% block page_title %}Detalle de Venta {{ sale.sale_number }}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body py-3 px-4 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="badge rounded-pill {% if sale.status == 'COMPLETED' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-danger{% endif %} fs-6 px-3">{{ sale.get_status_display }}</span>
+      <span class="text-body-secondary small tabular-nums">{{ sale.created_at|date:"d/m/Y H:i" }} · Cajero: <strong class="text-body">{{ sale.created_by.get_display_name }}</strong></span>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'pos:ticket_print' sale.pk %}" target="_blank" class="btn btn-alfavet btn-sm rounded-3">
+        <i class="bi bi-printer me-1"></i> Ticket ({{ clinic_config.get_ticket_format_display }})
+      </a>
+      <a href="{% url 'pos:sale_list' %}" class="btn btn-outline-secondary btn-sm rounded-3">Volver</a>
+    </div>
+  </div>
+</div>
+
+{% if sale.status == 'VOIDED' %}
+  <div class="alert alert-danger small rounded-3">
+    <strong>Venta Anulada</strong> el <span class="tabular-nums">{{ sale.voided_at|date:"d/m/Y H:i" }}</span> por {{ sale.voided_by.username|default:"—" }}.
+    Motivo: {{ sale.void_reason }}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card card-alfavet">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-receipt av-text-clinical me-1"></i> Detalle de Ítems — {{ sale.customer_name_snapshot }}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="ps-3">Descripción</th>
+              <th class="text-end">Cant.</th>
+              <th class="text-end">P. Unit</th>
+              <th class="text-end pe-3">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in sale.items.all %}
+              <tr>
+                <td class="ps-3">{{ item.description_snapshot }} {% if item.is_tax_exempt %}<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1">Exento</span>{% endif %}</td>
+                <td class="text-end tabular-nums">{{ item.quantity|floatformat:"-3" }} {{ item.unit_label_snapshot }}</td>
+                <td class="text-end tabular-nums">${{ item.unit_price }}</td>
+                <td class="text-end pe-3 fw-semibold tabular-nums">${{ item.line_total }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card card-alfavet mb-3">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-calculator av-text-brand me-1"></i> Resumen Fiscal (El Salvador) y Pagos
+      </div>
+      <div class="card-body small tabular-nums">
+        <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Subtotal Gravado Neto:</span><span>${{ sale.taxable_subtotal }}</span></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Ventas Exentas:</span><span>${{ sale.exempt_subtotal }}</span></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">IVA ({{ sale.tax_rate_snapshot }}%):</span><span>${{ sale.tax_total }}</span></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Descuento:</span><span>-${{ sale.discount_total }}</span></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between fs-5 fw-bold text-success mb-2"><span>Total:</span><span>${{ sale.total }}</span></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-body-secondary">Recibido:</span><span>${{ sale.total_received }}</span></div>
+        <div class="d-flex justify-content-between mb-3"><span class="text-body-secondary">Vuelto:</span><strong>${{ sale.change_due }}</strong></div>
+
+        <div class="fw-bold text-body-secondary text-uppercase mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Pagos</div>
+        <ul class="list-group list-group-flush">
+          {% for pay in sale.payments.all %}
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span>{{ pay.get_method_display }}{% if pay.reference %} ({{ pay.reference }}){% endif %}</span>
+              <strong>${{ pay.amount }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    {% if user.is_admin_role and sale.status == 'COMPLETED' %}
+      <div class="card card-alfavet border-danger">
+        <div class="card-header bg-danger text-white fw-semibold small">
+          <i class="bi bi-exclamation-octagon me-1"></i> Zona Administrador: Anular Venta
+        </div>
+        <form method="post" action="{% url 'pos:sale_void' sale.pk %}">
+          {% csrf_token %}
+          <div class="card-body">
+            <input type="text" name="void_reason" class="form-control form-control-sm mb-2" placeholder="Motivo obligatorio de anulación..." required>
+            <button type="submit" class="btn btn-sm btn-outline-danger w-100 rounded-3">Anular Venta y Reversar Stock</button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

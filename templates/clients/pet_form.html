@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Editar Mascota{% else %}Nueva Mascota{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Expediente: {{ pet.name }} ({{ pet.code }}){% else %}Registrar Nueva Mascota{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 880px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-heart-pulse av-text-clinical me-1"></i>
+    {% if is_edit %}Actualizar ficha de mascota{% else %}Datos generales del paciente{% endif %}
+  </div>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      {% if fixed_owner %}
+        <div class="alert av-bg-clinical-soft py-2 small mb-3 rounded-3">
+          <i class="bi bi-person-check me-1"></i> Tutor seleccionado: <strong>{{ fixed_owner.full_name }}</strong> (<span class="tabular-nums">{{ fixed_owner.phone_whatsapp }}</span>)
+        </div>
+        {{ form.owner }}
+      {% endif %}
+
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">
+          Por favor corrige los campos marcados antes de guardar.
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="row g-3">
+        {% if not fixed_owner %}
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small" for="{{ form.owner.id_for_label }}">{{ form.owner.label }} *</label>
+            {{ form.owner }}
+            {% if form.owner.errors %}<div class="text-danger small mt-1">{{ form.owner.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endif %}
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small" for="{{ form.name.id_for_label }}">{{ form.name.label }} *</label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.species.id_for_label }}">{{ form.species.label }} *</label>
+          {{ form.species }}
+          {% if form.species.errors %}<div class="text-danger small mt-1">{{ form.species.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.breed.id_for_label }}">{{ form.breed.label }}</label>
+          {{ form.breed }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.sex.id_for_label }}">{{ form.sex.label }}</label>
+          {{ form.sex }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.reproductive_status.id_for_label }}">{{ form.reproductive_status.label }}</label>
+          {{ form.reproductive_status }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.birth_date.id_for_label }}">{{ form.birth_date.label }}</label>
+          {{ form.birth_date }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.estimated_age_notes.id_for_label }}">{{ form.estimated_age_notes.label }}</label>
+          {{ form.estimated_age_notes }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.current_weight_kg.id_for_label }}">{{ form.current_weight_kg.label }}</label>
+          {{ form.current_weight_kg }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.color_markings.id_for_label }}">{{ form.color_markings.label }}</label>
+          {{ form.color_markings }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.microchip.id_for_label }}">{{ form.microchip.label }}</label>
+          {{ form.microchip }}
+        </div>
+
+        <div class="col-md-8">
+          <label class="form-label fw-semibold small" for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+          {{ form.photo }}
+        </div>
+        <div class="col-md-4 d-flex align-items-end pb-2">
+          <div class="form-check">
+            {{ form.is_deceased }}
+            <label class="form-check-label fw-semibold small" for="{{ form.is_deceased.id_for_label }}">{{ form.is_deceased.label }}</label>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small" for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% if is_edit %}{% url 'clients:pet_detail' pet.pk %}{% elif fixed_owner %}{% url 'clients:owner_detail' fixed_owner.pk %}{% else %}{% url 'clients:directory' %}{% endif %}" class="btn btn-outline-secondary">
+        Cancelar
+      </a>
+      <button type="submit" class="btn btn-alfavet px-4">
+        <i class="bi bi-save me-1"></i> Guardar Mascota
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

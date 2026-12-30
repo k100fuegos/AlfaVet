@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso Restringido{% endblock %}
+{% block page_title %}Acceso Restringido{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet text-center p-4 p-md-5 mx-auto mt-4" style="max-width: 520px;">
+  <div class="mb-3">
+    <span class="kpi-icon-badge av-bg-orange-soft mx-auto" style="width: 60px; height: 60px; font-size: 1.75rem;">
+      <i class="bi bi-shield-lock"></i>
+    </span>
+  </div>
+  <h2 class="h4 fw-bold mb-2">Permisos Insuficientes (403)</h2>
+  <p class="text-body-secondary mb-4">
+    Tu rol actual (<strong class="text-body">{{ user.get_role_display }}</strong>) no tiene autorización para acceder a esta sección.
+  </p>
+  <div>
+    <a href="{% url 'accounts:dashboard' %}" class="btn btn-alfavet px-4">
+      <i class="bi bi-arrow-left me-1"></i> Volver al Panel Principal
+    </a>
+  </div>
+</div>
+{% endblock %}

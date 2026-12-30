@@ -1,0 +1,154 @@
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100">
+      <div class="small text-body-secondary fw-semibold">Programadas</div>
+      <div class="fs-4 fw-bold av-text-brand tabular-nums mt-1">{{ counts.scheduled }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100" style="border-color: var(--av-orange-border);">
+      <div class="small av-text-orange fw-semibold">Sala de Espera</div>
+      <div class="fs-4 fw-bold av-text-orange tabular-nums mt-1">{{ counts.waiting }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100" style="border-color: var(--av-clinical-border);">
+      <div class="small av-text-clinical fw-semibold">En Atención</div>
+      <div class="fs-4 fw-bold av-text-clinical tabular-nums mt-1">{{ counts.in_progress }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100">
+      <div class="small text-body-secondary fw-semibold">Por Cobrar</div>
+      <div class="fs-4 fw-bold av-text-orange tabular-nums mt-1">{{ counts.to_bill }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100">
+      <div class="small text-success fw-semibold">Finalizadas</div>
+      <div class="fs-4 fw-bold text-success tabular-nums mt-1">{{ counts.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-alfavet p-3 text-center h-100 bg-light-subtle">
+      <div class="small text-body-secondary fw-semibold">Total Día</div>
+      <div class="fs-4 fw-bold text-body tabular-nums mt-1">{{ counts.total }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-alfavet">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Hora</th>
+          <th>Paciente / Tutor</th>
+          <th>Tipo y Motivo</th>
+          <th>Profesional</th>
+          <th>Estado</th>
+          <th class="text-end pe-3">Flujo Rápido</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appt in appointments %}
+          <tr>
+            <td class="ps-3 text-nowrap tabular-nums">
+              <div class="fw-bold text-body">{{ appt.start_datetime|date:"H:i" }}</div>
+              <div class="small text-body-secondary">a {{ appt.end_datetime|date:"H:i" }}</div>
+              {% if appt.is_walk_in %}
+                <span class="badge rounded-pill av-bg-orange-soft mt-1">Sin cita</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'clients:pet_detail' appt.pet.pk %}" class="fw-bold text-decoration-none text-body">
+                {{ appt.pet.name }}
+              </a>
+              <span class="small text-body-secondary">({{ appt.pet.species.name }})</span>
+              {% for alert in appt.pet.active_alerts %}
+                <span class="badge rounded-pill {% if alert.severity == 'DANGER' %}bg-danger{% elif alert.severity == 'WARNING' %}av-bg-orange-soft{% else %}av-bg-clinical-soft{% endif %} ms-1">
+                  <i class="bi bi-exclamation-triangle-fill"></i> {{ alert.label }}
+                </span>
+              {% endfor %}
+              <div class="small text-body-secondary mt-1">
+                Tutor: <a href="{% url 'clients:owner_detail' appt.pet.owner.pk %}" class="text-decoration-none">{{ appt.pet.owner.full_name }}</a> · <span class="tabular-nums">{{ appt.pet.owner.phone_whatsapp }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge rounded-pill mb-1" style="background-color: {{ appt.type_color }};">{{ appt.get_appointment_type_display }}</span>
+              <div class="small text-body">{{ appt.reason }}</div>
+            </td>
+            <td class="small text-body-secondary">{{ appt.assigned_to.get_display_name|default:"Sin asignar" }}</td>
+            <td>
+              <span class="badge rounded-pill {{ appt.status_badge_class }}">{{ appt.get_status_display }}</span>
+            </td>
+            <td class="text-end pe-3 text-nowrap">
+              <div class="d-inline-flex gap-1">
+                {% if not appt.is_grooming and appt.status in 'WAITING,IN_PROGRESS' %}
+                  {% if user.is_admin_role or user.is_vet_role %}
+                    <a href="{% url 'clinical:consultation_create' %}?appointment={{ appt.pk }}" class="btn btn-sm btn-alfavet rounded-3" title="Abrir consulta médica SOAP">
+                      <i class="bi bi-clipboard2-pulse me-1"></i>SOAP
+                    </a>
+                  {% endif %}
+                {% endif %}
+                {% if appt.is_grooming and appt.status in 'WAITING,IN_PROGRESS' %}
+                  <a href="{% url 'clinical:appointment_charge_order' appt.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3" title="Enviar cargos de peluquería a caja">
+                    <i class="bi bi-receipt me-1"></i>A POS
+                  </a>
+                {% endif %}
+                {% if appt.status == 'SCHEDULED' %}
+                  <form method="post" action="{% url 'appointments:change_status' appt.pk %}" hx-post="{% url 'appointments:change_status' appt.pk %}" hx-target="#waiting-board" hx-swap="innerHTML" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="WAITING">
+                    <input type="hidden" name="source" value="board">
+                    <input type="hidden" name="date" value="{{ selected_date_str }}">
+                    <input type="hidden" name="area" value="{{ area }}">
+                    <input type="hidden" name="status_filter" value="{{ status_filter }}">
+                    <button type="submit" class="btn btn-sm btn-alfavet-outline-urgent rounded-3">Check-in</button>
+                  </form>
+                {% elif appt.status == 'WAITING' %}
+                  <form method="post" action="{% url 'appointments:change_status' appt.pk %}" hx-post="{% url 'appointments:change_status' appt.pk %}" hx-target="#waiting-board" hx-swap="innerHTML" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="IN_PROGRESS">
+                    <input type="hidden" name="source" value="board">
+                    <input type="hidden" name="date" value="{{ selected_date_str }}">
+                    <input type="hidden" name="area" value="{{ area }}">
+                    <input type="hidden" name="status_filter" value="{{ status_filter }}">
+                    <button type="submit" class="btn btn-sm btn-alfavet-clinical rounded-3">Atender</button>
+                  </form>
+                {% elif appt.status == 'IN_PROGRESS' %}
+                  <form method="post" action="{% url 'appointments:change_status' appt.pk %}" hx-post="{% url 'appointments:change_status' appt.pk %}" hx-target="#waiting-board" hx-swap="innerHTML" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="TO_BILL">
+                    <input type="hidden" name="source" value="board">
+                    <input type="hidden" name="date" value="{{ selected_date_str }}">
+                    <input type="hidden" name="area" value="{{ area }}">
+                    <input type="hidden" name="status_filter" value="{{ status_filter }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-3">A Caja (POS)</button>
+                  </form>
+                {% elif appt.status == 'TO_BILL' %}
+                  <form method="post" action="{% url 'appointments:change_status' appt.pk %}" hx-post="{% url 'appointments:change_status' appt.pk %}" hx-target="#waiting-board" hx-swap="innerHTML" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="COMPLETED">
+                    <input type="hidden" name="source" value="board">
+                    <input type="hidden" name="date" value="{{ selected_date_str }}">
+                    <input type="hidden" name="area" value="{{ area }}">
+                    <input type="hidden" name="status_filter" value="{{ status_filter }}">
+                    <button type="submit" class="btn btn-sm btn-success rounded-3">Finalizar</button>
+                  </form>
+                {% endif %}
+                <a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Ficha</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-body-secondary py-5">
+              No hay citas registradas para esta fecha/filtro.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

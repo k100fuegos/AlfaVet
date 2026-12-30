@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ pet.name }} ({{ pet.code }}){% endblock %}
+{% block page_title %}Expediente de Mascota: {{ pet.name }}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+      <div class="d-flex gap-3 align-items-center">
+        {% if pet.photo %}
+          <img src="{{ pet.photo.url }}" alt="{{ pet.name }}" class="rounded-4 border" style="width: 82px; height: 82px; object-fit: cover;">
+        {% else %}
+          <div class="rounded-4 av-bg-clinical-soft d-flex align-items-center justify-content-center" style="width: 82px; height: 82px; flex-shrink: 0;">
+            <i class="bi {{ pet.species.icon_class }} fs-1"></i>
+          </div>
+        {% endif %}
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h4 fw-bold mb-0">{{ pet.name }}</h2>
+            <span class="badge rounded-pill av-bg-brand-soft tabular-nums">{{ pet.code }}</span>
+            {% if not pet.is_active %}<span class="badge rounded-pill bg-secondary">Inactiva</span>{% endif %}
+            {% if pet.is_deceased %}<span class="badge rounded-pill bg-dark-subtle text-dark">Fallecido</span>{% endif %}
+          </div>
+          <div class="text-body-secondary small mt-1">
+            {{ pet.species.name }} · {{ pet.breed|default:"Mestizo" }} · {{ pet.get_sex_display }} · {{ pet.get_reproductive_status_display }}
+          </div>
+          <div class="small mt-1">
+            Tutor: <a href="{% url 'clients:owner_detail' pet.owner.pk %}" class="fw-semibold text-decoration-none">{{ pet.owner.full_name }}</a>
+            <span class="text-body-secondary ms-2 tabular-nums"><i class="bi bi-telephone me-1"></i>{{ pet.owner.phone_whatsapp }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'clients:pet_update' pet.pk %}" class="btn btn-outline-secondary">
+          <i class="bi bi-pencil me-1"></i> Editar Datos
+        </a>
+        {% if user.is_admin_role %}
+          <form method="post" action="{% url 'clients:pet_toggle_active' pet.pk %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn {% if pet.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+              {% if pet.is_active %}Desactivar{% else %}Activar{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sección de Alertas Críticas (HTMX) -->
+<div id="pet-alerts-section" class="mb-3">
+  {% include "clients/partials/pet_alerts_section.html" %}
+</div>
+
+<!-- Pestañas del Expediente -->
+<div class="card card-alfavet">
+  <div class="card-header py-0 px-3">
+    <ul class="nav nav-tabs border-bottom-0" id="petTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-pane" type="button" role="tab">
+          <i class="bi bi-card-text me-1"></i> Resumen General
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="clinical-tab" data-bs-toggle="tab" data-bs-target="#clinical-pane" type="button" role="tab">
+          <i class="bi bi-clipboard2-pulse me-1"></i> Historial Médico ({{ consultations|length }})
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="preventive-tab" data-bs-toggle="tab" data-bs-target="#preventive-pane" type="button" role="tab">
+          <i class="bi bi-shield-plus me-1"></i> Carnet Preventivo ({{ preventive_records|length }})
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="appointments-tab" data-bs-toggle="tab" data-bs-target="#appointments-pane" type="button" role="tab">
+          <i class="bi bi-calendar-event me-1"></i> Citas ({{ pet_appointments|length }})
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card-body p-4 tab-content">
+    <div class="tab-pane fade show active" id="summary-pane" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <div class="p-3 bg-light-subtle rounded-3 border h-100">
+            <div class="small text-body-secondary">Edad</div>
+            <div class="fw-bold mt-1">{{ pet.age_display }}</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="p-3 bg-light-subtle rounded-3 border h-100">
+            <div class="small text-body-secondary">Peso Actual</div>
+            <div class="fw-bold mt-1 tabular-nums">{% if pet.current_weight_kg %}{{ pet.current_weight_kg }} kg{% else %}Sin registro{% endif %}</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="p-3 bg-light-subtle rounded-3 border h-100">
+            <div class="small text-body-secondary">Color / Señas</div>
+            <div class="fw-bold mt-1">{{ pet.color_markings|default:"—" }}</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="p-3 bg-light-subtle rounded-3 border h-100">
+            <div class="small text-body-secondary">Microchip / Placa</div>
+            <div class="fw-bold mt-1 tabular-nums">{{ pet.microchip|default:"—" }}</div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="p-3 bg-light-subtle rounded-3 border">
+            <div class="small text-body-secondary mb-1">Observaciones Generales</div>
+            <div>{{ pet.notes|default:"Sin observaciones adicionales registradas." }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="clinical-pane" role="tabpanel">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="h6 fw-bold mb-0">Consultas SOAP y Curva de Peso</h3>
+        {% if user.is_admin_role or user.is_vet_role %}
+          <a href="{% url 'clinical:consultation_create' %}?pet={{ pet.pk }}" class="btn btn-sm btn-alfavet rounded-3">
+            <i class="bi bi-plus-circle me-1"></i> Nueva Consulta SOAP
+          </a>
+        {% endif %}
+      </div>
+
+      {% if has_weight_chart %}
+        <div class="p-3 bg-light-subtle rounded-3 border mb-3">
+          <div class="small fw-semibold text-body-secondary mb-2"><i class="bi bi-graph-up av-text-clinical me-1"></i> Evolución Histórica de Peso (kg)</div>
+          <div style="height: 170px;">
+            <canvas id="petWeightChart"></canvas>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if consultations %}
+        <div class="list-group rounded-3">
+          {% for cons in consultations %}
+            <div class="list-group-item">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <a href="{% url 'clinical:consultation_detail' cons.pk %}" class="fw-bold text-decoration-none text-body">
+                    Consulta #{{ cons.pk }} — <span class="tabular-nums">{{ cons.consultation_date|date:"d/m/Y H:i" }}</span>
+                  </a>
+                  <span class="small text-body-secondary ms-2">Dr(a). {{ cons.vet.get_display_name }}</span>
+                  {% if cons.weight_kg %}<span class="badge rounded-pill bg-light text-dark border ms-1 tabular-nums">{{ cons.weight_kg }} kg</span>{% endif %}
+                </div>
+                <div class="d-flex gap-1">
+                  <a href="{% url 'clinical:prescription_print' cons.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-3" title="Imprimir receta">
+                    <i class="bi bi-printer me-1"></i>Receta
+                  </a>
+                  <a href="{% url 'clinical:consultation_detail' cons.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">Abrir</a>
+                </div>
+              </div>
+              <div class="small mt-2 text-body-secondary">
+                <strong class="text-body">Motivo:</strong> {{ cons.subjective|truncatechars:140 }}
+                {% if cons.assessment %}<br><strong class="text-body">Diagnóstico:</strong> {{ cons.assessment|truncatechars:140 }}{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-body-secondary small mb-0">Esta mascota aún no tiene consultas médicas registradas.</p>
+      {% endif %}
+    </div>
+
+    <div class="tab-pane fade" id="preventive-pane" role="tabpanel">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="h6 fw-bold mb-0">Carnet de Vacunación y Desparasitación</h3>
+        <div class="d-flex gap-2">
+          <a href="{% url 'clinical:preventive_card_print' pet.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-3">
+            <i class="bi bi-printer me-1"></i> Imprimir Carnet
+          </a>
+          {% if user.is_admin_role or user.is_vet_role %}
+            <a href="{% url 'clinical:preventive_create' pet.pk %}" class="btn btn-sm btn-alfavet rounded-3">
+              <i class="bi bi-shield-plus me-1"></i> Registrar Vacuna / Desparasitante
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if preventive_records %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Aplicación</th>
+                <th>Tipo</th>
+                <th>Producto / Lote</th>
+                <th>Dosis / Peso</th>
+                <th>Próximo Refuerzo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rec in preventive_records %}
+                <tr>
+                  <td class="small text-nowrap tabular-nums">{{ rec.applied_date|date:"d/m/Y" }}</td>
+                  <td><span class="badge rounded-pill bg-light text-dark border">{{ rec.get_record_type_display }}</span></td>
+                  <td class="small">
+                    <strong>{{ rec.product_name }}</strong>
+                    {% if rec.batch_number %}<div class="text-body-secondary">Lote: {{ rec.batch_number }}</div>{% endif %}
+                  </td>
+                  <td class="small text-body-secondary tabular-nums">
+                    {{ rec.dose|default:"—" }}
+                    {% if rec.weight_at_application %} · {{ rec.weight_at_application }} kg{% endif %}
+                  </td>
+                  <td class="small tabular-nums">
+                    {% if rec.next_due_date %}
+                      {% if rec.due_status == 'OVERDUE' %}
+                        <span class="badge rounded-pill bg-danger">Vencido ({{ rec.next_due_date|date:"d/m/Y" }})</span>
+                      {% elif rec.due_status == 'DUE_SOON' %}
+                        <span class="badge rounded-pill av-bg-orange-soft">Próximo ({{ rec.next_due_date|date:"d/m/Y" }})</span>
+                      {% else %}
+                        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">{{ rec.next_due_date|date:"d/m/Y" }}</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-body-secondary">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-body-secondary small mb-0">Sin vacunas ni desparasitaciones registradas aún.</p>
+      {% endif %}
+    </div>
+
+    <div class="tab-pane fade" id="appointments-pane" role="tabpanel">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="h6 fw-bold mb-0">Historial y Próximas Citas</h3>
+        <div class="d-flex gap-2">
+          <a href="{% url 'appointments:walk_in' %}?pet={{ pet.pk }}" class="btn btn-sm btn-alfavet-outline-urgent rounded-3">
+            <i class="bi bi-lightning-fill me-1"></i> Ingreso a Sala Hoy
+          </a>
+          <a href="{% url 'appointments:create' %}?pet={{ pet.pk }}" class="btn btn-sm btn-alfavet rounded-3">
+            <i class="bi bi-calendar-plus me-1"></i> Agendar Cita
+          </a>
+        </div>
+      </div>
+
+      {% if pet_appointments %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Tipo</th>
+                <th>Motivo</th>
+                <th>Profesional</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in pet_appointments %}
+                <tr>
+                  <td class="small text-nowrap tabular-nums">{{ appt.start_datetime|date:"d/m/Y H:i" }}</td>
+                  <td><span class="badge rounded-pill" style="background-color: {{ appt.type_color }};">{{ appt.get_appointment_type_display }}</span></td>
+                  <td class="small">{{ appt.reason }}</td>
+                  <td class="small text-body-secondary">{{ appt.assigned_to.get_display_name|default:"Sin asignar" }}</td>
+                  <td><span class="badge rounded-pill {{ appt.status_badge_class }}">{{ appt.get_status_display }}</span></td>
+                  <td class="text-end"><a href="{% url 'appointments:detail' appt.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Ver</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-body-secondary small mb-0">Esta mascota aún no tiene citas registradas.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if has_weight_chart %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const series = {{ weight_series_json|safe }};
+  const canvas = document.getElementById("petWeightChart");
+  if (!canvas || !series.weights.length) return;
+  new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: series.labels,
+      datasets: [{
+        label: "Peso (kg)",
+        data: series.weights,
+        borderColor: "#0e7490",
+        backgroundColor: "rgba(14, 116, 144, 0.12)",
+        tension: 0.25,
+        fill: true,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

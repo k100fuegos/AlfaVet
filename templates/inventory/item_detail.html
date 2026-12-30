@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }}{% endblock %}
+{% block page_title %}Ficha de Catálogo: {{ item.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-alfavet">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <span class="badge rounded-pill {% if item.is_service %}av-bg-clinical-soft{% else %}av-bg-brand-soft{% endif %} mb-2">
+              {{ item.get_item_type_display }}
+            </span>
+            <h2 class="h5 fw-bold mb-0">{{ item.name }}</h2>
+          </div>
+          {% if user.is_admin_role %}
+            <a href="{% url 'inventory:item_update' item.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">
+              <i class="bi bi-pencil"></i>
+            </a>
+          {% endif %}
+        </div>
+
+        <hr class="my-3">
+        <dl class="row small mb-0 g-2">
+          <dt class="col-5 text-body-secondary">SKU / Barras</dt>
+          <dd class="col-7 mb-0"><code>{{ item.sku_barcode|default:"—" }}</code></dd>
+
+          <dt class="col-5 text-body-secondary">Categoría</dt>
+          <dd class="col-7 mb-0">{{ item.category.name }}</dd>
+
+          <dt class="col-5 text-body-secondary">Precio Venta</dt>
+          <dd class="col-7 fw-bold fs-6 text-success tabular-nums mb-0">{{ clinic_config.currency_symbol|default:"$" }}{{ item.sale_price }}</dd>
+
+          {% if user.is_admin_role and item.is_product %}
+            <dt class="col-5 text-body-secondary">Costo</dt>
+            <dd class="col-7 tabular-nums mb-0">{{ clinic_config.currency_symbol|default:"$" }}{{ item.cost_price }}</dd>
+            <dt class="col-5 text-body-secondary">Margen Unit.</dt>
+            <dd class="col-7 tabular-nums mb-0">{{ clinic_config.currency_symbol|default:"$" }}{{ item.profit_margin }}</dd>
+          {% endif %}
+
+          {% if item.is_product %}
+            <dt class="col-5 text-body-secondary">Stock Actual</dt>
+            <dd class="col-7 fw-bold tabular-nums mb-0 {% if item.is_low_stock %}text-danger{% endif %}">
+              {{ item.stock_quantity|floatformat:"-3" }} {{ item.unit_label }}
+            </dd>
+            <dt class="col-5 text-body-secondary">Stock Mínimo</dt>
+            <dd class="col-7 tabular-nums mb-0">{{ item.min_stock|floatformat:"-3" }} {{ item.unit_label }}</dd>
+            <dt class="col-5 text-body-secondary">Granel</dt>
+            <dd class="col-7 mb-0">{% if item.allow_fractional %}Sí (acepta decimales){% else %}No (unidades enteras){% endif %}</dd>
+            <dt class="col-5 text-body-secondary">Lote</dt>
+            <dd class="col-7 tabular-nums mb-0">{{ item.batch_number|default:"—" }}</dd>
+            <dt class="col-5 text-body-secondary">Vencimiento</dt>
+            <dd class="col-7 tabular-nums mb-0">{{ item.expiration_date|date:"d/m/Y"|default:"—" }}</dd>
+          {% endif %}
+
+          <dt class="col-5 text-body-secondary">IVA</dt>
+          <dd class="col-7 mb-0">{% if item.is_tax_exempt %}Exento{% else %}Gravado (13%){% endif %}</dd>
+        </dl>
+      </div>
+
+      {% if user.is_admin_role %}
+        <div class="card-footer d-flex flex-wrap gap-2 justify-content-between p-3">
+          {% if item.is_product %}
+            <a href="{% url 'inventory:stock_movement_create' item.pk %}" class="btn btn-sm btn-alfavet rounded-3">
+              <i class="bi bi-arrow-left-right me-1"></i> Mover Stock
+            </a>
+          {% endif %}
+          <form method="post" action="{% url 'inventory:item_toggle_active' item.pk %}" class="m-0 ms-auto">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm rounded-3 {% if item.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+              {% if item.is_active %}Desactivar{% else %}Activar{% endif %}
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card card-alfavet">
+      <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-journal-text av-text-clinical me-1"></i> Kardex de Movimientos</span>
+        {% if user.is_admin_role and item.is_product %}
+          <a href="{% url 'inventory:stock_movement_create' item.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">
+            + Registrar Compra / Ajuste
+          </a>
+        {% endif %}
+      </div>
+      {% if item.is_product %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3">Fecha</th>
+                <th>Tipo</th>
+                <th class="text-end">Cant.</th>
+                <th class="text-end">Saldo</th>
+                <th>Referencia / Motivo</th>
+                <th class="pe-3">Usuario</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for mov in movements %}
+                <tr>
+                  <td class="ps-3 small text-nowrap tabular-nums text-body-secondary">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
+                  <td class="small">{{ mov.get_movement_type_display }}</td>
+                  <td class="text-end fw-semibold tabular-nums {% if mov.quantity > 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if mov.quantity > 0 %}+{% endif %}{{ mov.quantity|floatformat:"-3" }}
+                  </td>
+                  <td class="text-end small tabular-nums">{{ mov.new_stock|floatformat:"-3" }}</td>
+                  <td class="small">
+                    {% if mov.reference %}<code>{{ mov.reference }}</code> · {% endif %}
+                    {{ mov.reason|default:"—" }}
+                  </td>
+                  <td class="pe-3 small text-body-secondary">{{ mov.created_by.username|default:"Sistema" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center text-body-secondary py-5">Sin movimientos en Kardex aún.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="card-body text-body-secondary small p-4">
+          Este ítem corresponde a un <strong>Servicio</strong>, por lo que no genera entradas ni salidas de inventario físico.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

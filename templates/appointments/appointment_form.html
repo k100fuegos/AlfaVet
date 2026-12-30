@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Editar Cita{% else %}Agendar Cita{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Cita #{{ appointment.pk }}{% else %}Agendar Nueva Cita{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 820px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-calendar-plus av-text-brand me-1"></i>
+    {% if is_edit %}Modificar programación de cita{% else %}Datos de la nueva cita{% endif %}
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">
+          {{ form.non_field_errors }}
+          Por favor revisa los campos indicados.
+        </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.pet.label }} *</label>
+          {{ form.pet }}
+          {% if form.pet.errors %}<div class="text-danger small mt-1">{{ form.pet.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.appointment_type.label }} *</label>
+          {{ form.appointment_type }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.assigned_to.label }}</label>
+          {{ form.assigned_to }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.start_datetime.label }} *</label>
+          {{ form.start_datetime }}
+          {% if form.start_datetime.errors %}<div class="text-danger small mt-1">{{ form.start_datetime.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.end_datetime.label }} *</label>
+          {{ form.end_datetime }}
+          {% if form.end_datetime.errors %}<div class="text-danger small mt-1">{{ form.end_datetime.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.reason.label }} *</label>
+          {{ form.reason }}
+          {% if form.reason.errors %}<div class="text-danger small mt-1">{{ form.reason.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.allow_overlap }}
+            <label class="form-check-label small" for="{{ form.allow_overlap.id_for_label }}">{{ form.allow_overlap.label }}</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% if is_edit %}{% url 'appointments:detail' appointment.pk %}{% else %}{% url 'appointments:waiting_room' %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-alfavet px-4">
+        <i class="bi bi-calendar-check me-1"></i> Guardar Cita
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

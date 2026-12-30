@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Editar Tutor{% else %}Nuevo Tutor{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Tutor: {{ owner.full_name }}{% else %}Registrar Nuevo Tutor / Cliente{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 820px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-person-lines-fill av-text-brand me-1"></i>
+    {% if is_edit %}Actualizar datos del tutor{% else %}Datos de contacto y facturación del tutor{% endif %}
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">
+          Por favor revisa los campos marcados antes de guardar.
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label fw-semibold small" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }} *</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.document_id.id_for_label }}">{{ form.document_id.label }}</label>
+          {{ form.document_id }}
+          {% if form.document_id.errors %}<div class="text-danger small mt-1">{{ form.document_id.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.phone_whatsapp.id_for_label }}">{{ form.phone_whatsapp.label }} *</label>
+          {{ form.phone_whatsapp }}
+          {% if form.phone_whatsapp.errors %}<div class="text-danger small mt-1">{{ form.phone_whatsapp.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.secondary_phone.id_for_label }}">{{ form.secondary_phone.label }}</label>
+          {{ form.secondary_phone }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+          {{ form.address }}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold small" for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex flex-wrap gap-2 justify-content-between p-3">
+      <a href="{% if is_edit %}{% url 'clients:owner_detail' owner.pk %}{% else %}{% url 'clients:directory' %}{% endif %}" class="btn btn-outline-secondary">
+        Cancelar
+      </a>
+      <div class="d-flex gap-2">
+        {% if not is_edit %}
+          <button type="submit" name="action" value="save_and_add_pet" class="btn btn-alfavet-outline-clinical">
+            <i class="bi bi-plus-circle me-1"></i> Guardar y Agregar Mascota
+          </button>
+        {% endif %}
+        <button type="submit" name="action" value="save" class="btn btn-alfavet px-4">
+          <i class="bi bi-save me-1"></i> Guardar Tutor
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
