@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes y Mascotas{% endblock %}
+{% block page_title %}Directorio de Clientes y Mascotas{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body p-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-lg-7">
+        <form method="get" action="{% url 'clients:directory' %}" class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input
+            type="search"
+            name="q"
+            value="{{ query }}"
+            class="form-control"
+            placeholder="Buscar por teléfono, DUI, nombre del dueño, mascota o código PET-..."
+            hx-get="{% url 'clients:directory' %}"
+            hx-trigger="keyup changed delay:250ms, search"
+            hx-target="#directory-results"
+            hx-include="#showInactiveCheck"
+            autocomplete="off"
+          >
+          <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+        </form>
+      </div>
+      <div class="col-lg-5 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+        <div class="form-check me-2 mb-0">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            id="showInactiveCheck"
+            name="show_inactive"
+            value="1"
+            {% if show_inactive %}checked{% endif %}
+            hx-get="{% url 'clients:directory' %}"
+            hx-trigger="change"
+            hx-target="#directory-results"
+            hx-include="[name='q']"
+          >
+          <label class="form-check-label small text-body-secondary" for="showInactiveCheck">Ver inactivos</label>
+        </div>
+        <a href="{% url 'clients:owner_create' %}" class="btn btn-alfavet">
+          <i class="bi bi-person-plus me-1"></i> Nuevo Tutor
+        </a>
+        <a href="{% url 'clients:pet_create' %}" class="btn btn-alfavet-outline-clinical">
+          <i class="bi bi-plus-circle me-1"></i> Nueva Mascota
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="directory-results">
+  {% include "clients/partials/directory_results.html" %}
+</div>
+{% endblock %}
