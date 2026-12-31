@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Receta Médica #{{ consultation.pk }} - {{ pet.name }}</title>
+  <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+  <style>
+    body { background: #fff; color: #111; font-family: "Segoe UI", Arial, sans-serif; }
+    .rx-box { max-width: 780px; margin: 24px auto; padding: 28px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    @media print {
+      .no-print { display: none !important; }
+      .rx-box { border: none; margin: 0; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="rx-box">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+      <button onclick="window.print()" class="btn btn-dark btn-sm">Imprimir Receta</button>
+      <button onclick="window.close()" class="btn btn-outline-secondary btn-sm">Cerrar</button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+      <div>
+        <h1 class="h4 fw-bold mb-1">{{ clinic_config.clinic_name|default:"AlfaVet Clínica Veterinaria" }}</h1>
+        {% if clinic_config.address %}<div class="small text-muted">{{ clinic_config.address }}</div>{% endif %}
+        {% if clinic_config.phone %}<div class="small text-muted">Tel: {{ clinic_config.phone }}</div>{% endif %}
+      </div>
+      <div class="text-end small">
+        <div class="fw-bold text-uppercase">Receta Médica Veterinaria</div>
+        <div>Fecha: {{ consultation.consultation_date|date:"d/m/Y H:i" }}</div>
+        <div>Consulta #{{ consultation.pk }}</div>
+      </div>
+    </div>
+
+    <div class="row g-2 small bg-light p-2 rounded border mb-3">
+      <div class="col-md-6"><strong>Paciente:</strong> {{ pet.name }} ({{ pet.species.name }} · {{ pet.breed|default:"Mestizo" }})</div>
+      <div class="col-md-3"><strong>Edad:</strong> {{ pet.age_display }}</div>
+      <div class="col-md-3"><strong>Peso:</strong> {{ consultation.weight_kg|default:pet.current_weight_kg|default:"—" }} kg</div>
+      <div class="col-md-6"><strong>Tutor:</strong> {{ pet.owner.full_name }}</div>
+      <div class="col-md-6"><strong>Teléfono:</strong> {{ pet.owner.phone_whatsapp }}</div>
+    </div>
+
+    <div class="mb-4">
+      <div class="fw-bold text-uppercase small text-muted mb-2">Indicaciones y Prescripción (Rx):</div>
+      <div class="p-3 border rounded" style="min-height: 180px;">
+        {{ consultation.prescription_text|default:"Sin indicaciones registradas."|linebreaksbr }}
+      </div>
+    </div>
+
+    {% if consultation.next_control_date %}
+      <div class="small mb-4">
+        <strong>Próximo control sugerido:</strong> {{ consultation.next_control_date|date:"d/m/Y" }}
+      </div>
+    {% endif %}
+
+    <div class="pt-4 mt-4 border-top d-flex justify-content-between align-items-end small">
+      <div>Médico Veterinario: <strong>{{ consultation.vet.get_display_name }}</strong></div>
+      <div class="text-center" style="width: 220px; border-top: 1px solid #333; padding-top: 4px;">
+        Firma y Sello
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

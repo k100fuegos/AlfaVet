@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Cita #{{ appointment.pk }}{% endblock %}
+{% block page_title %}Detalle de Cita #{{ appointment.pk }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card card-alfavet">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <span class="badge rounded-pill mb-2" style="background-color: {{ appointment.type_color }};">{{ appointment.get_appointment_type_display }}</span>
+            <h2 class="h4 fw-bold mb-1">{{ appointment.pet.name }} <span class="text-body-secondary fw-normal fs-6">({{ appointment.pet.code }})</span></h2>
+            <div class="small text-body-secondary">
+              Tutor: <a href="{% url 'clients:owner_detail' appointment.pet.owner.pk %}" class="text-decoration-none fw-semibold">{{ appointment.pet.owner.full_name }}</a>
+              · <span class="tabular-nums">{{ appointment.pet.owner.phone_whatsapp }}</span>
+            </div>
+          </div>
+          <span class="badge rounded-pill fs-6 {{ appointment.status_badge_class }}">{{ appointment.get_status_display }}</span>
+        </div>
+
+        {% if appointment.pet.active_alerts %}
+          <div class="alert alert-danger py-2 small rounded-3">
+            <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Alertas del paciente:</strong>
+            {% for alert in appointment.pet.active_alerts %}
+              <span class="badge rounded-pill bg-danger ms-1">{{ alert.label }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <dl class="row small mb-0 mt-3 g-2">
+          <dt class="col-4 text-body-secondary">Horario</dt>
+          <dd class="col-8 fw-semibold tabular-nums mb-0">{{ appointment.start_datetime|date:"d/m/Y H:i" }} – {{ appointment.end_datetime|date:"H:i" }}</dd>
+
+          <dt class="col-4 text-body-secondary">Profesional</dt>
+          <dd class="col-8 mb-0">{{ appointment.assigned_to.get_display_name|default:"Sin asignar" }}</dd>
+
+          <dt class="col-4 text-body-secondary">Motivo</dt>
+          <dd class="col-8 mb-0">{{ appointment.reason }}</dd>
+
+          <dt class="col-4 text-body-secondary">Notas</dt>
+          <dd class="col-8 mb-0">{{ appointment.notes|default:"—" }}</dd>
+
+          <dt class="col-4 text-body-secondary">Check-in</dt>
+          <dd class="col-8 tabular-nums mb-0">{{ appointment.checked_in_at|date:"d/m/Y H:i"|default:"—" }}</dd>
+
+          <dt class="col-4 text-body-secondary">Inicio Atención</dt>
+          <dd class="col-8 tabular-nums mb-0">{{ appointment.started_at|date:"d/m/Y H:i"|default:"—" }}</dd>
+
+          <dt class="col-4 text-body-secondary">Finalización</dt>
+          <dd class="col-8 tabular-nums mb-0">{{ appointment.completed_at|date:"d/m/Y H:i"|default:"—" }}</dd>
+        </dl>
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2 justify-content-between p-3">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'clients:pet_detail' appointment.pet.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">Abrir Expediente</a>
+          {% if not appointment.is_grooming %}
+            {% if user.is_admin_role or user.is_vet_role %}
+              <a href="{% url 'clinical:consultation_create' %}?appointment={{ appointment.pk }}" class="btn btn-sm btn-alfavet rounded-3">
+                <i class="bi bi-clipboard2-pulse me-1"></i> Consulta SOAP
+              </a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'clinical:appointment_charge_order' appointment.pk %}" class="btn btn-sm btn-alfavet rounded-3">
+              <i class="bi bi-receipt me-1"></i> Enviar Peluquería a POS
+            </a>
+          {% endif %}
+          <a href="{% url 'appointments:update' appointment.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Editar Cita</a>
+        </div>
+        <a href="{% url 'appointments:waiting_room' %}" class="btn btn-sm btn-outline-secondary rounded-3">Volver a Sala de Espera</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-alfavet">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-arrow-repeat av-text-brand me-1"></i> Cambiar Estado de la Cita
+      </div>
+      <div class="card-body d-grid gap-2">
+        {% for code, label in appointment.Status.choices %}
+          {% if code != appointment.status %}
+            <form method="post" action="{% url 'appointments:change_status' appointment.pk %}" class="d-grid m-0">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="{{ code }}">
+              <button type="submit" class="btn rounded-3 {% if code == 'CANCELLED' or code == 'NO_SHOW' %}btn-outline-danger{% elif code == 'COMPLETED' %}btn-outline-success{% elif code == 'TO_BILL' %}btn-alfavet-outline-urgent{% else %}btn-outline-secondary{% endif %} text-start">
+                Marcar como: <strong>{{ label }}</strong>
+              </button>
+            </form>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Enviar Cargos a POS{% endblock %}
+{% block page_title %}Enviar Servicios e Insumos a Caja (POS){% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body py-2 px-3 small d-flex flex-wrap align-items-center gap-2">
+    <span class="badge rounded-pill av-bg-brand-soft tabular-nums">{{ pet.code }}</span>
+    <span><strong>Paciente:</strong> {{ pet.name }}</span>
+    <span class="text-body-secondary">·</span>
+    <span><strong>Tutor:</strong> {{ pet.owner.full_name }}</span>
+    {% if consultation %}<span class="text-body-secondary">·</span><span><strong>Consulta #{{ consultation.pk }}</strong></span>{% endif %}
+    {% if appointment %}<span class="text-body-secondary">·</span><span><strong>Cita #{{ appointment.pk }} ({{ appointment.get_appointment_type_display }})</strong></span>{% endif %}
+  </div>
+</div>
+
+<form method="post" class="card card-alfavet" id="chargeOrderForm">
+  {% csrf_token %}
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h6 fw-bold mb-0">Detalle de Servicios y Medicamentos / Insumos</h2>
+      <button type="button" id="addRowBtn" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">
+        <i class="bi bi-plus-circle me-1"></i> Agregar Línea
+      </button>
+    </div>
+
+    <div class="table-responsive border rounded-3 mb-3">
+      <table class="table table-sm align-middle mb-0" id="orderItemsTable">
+        <thead>
+          <tr>
+            <th class="ps-3" style="width: 38%;">Producto / Servicio</th>
+            <th style="width: 14%;">Cantidad</th>
+            <th style="width: 16%;">P. Unitario ({{ clinic_config.currency_symbol|default:"$" }})</th>
+            <th style="width: 16%;">Subtotal</th>
+            <th style="width: 10%;" class="text-center">Aplicado</th>
+            <th class="pe-3" style="width: 6%;"></th>
+          </tr>
+        </thead>
+        <tbody id="orderRowsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="row g-3 align-items-center">
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold">Notas para Recepción / Caja</label>
+        <input type="text" name="notes" value="{{ existing_order.notes|default:'' }}" class="form-control" placeholder="Ej. Se aplicó vacuna en consultorio, cobrar alimento aparte...">
+      </div>
+      <div class="col-md-4 text-md-end">
+        <div class="small text-body-secondary">Total Estimado</div>
+        <div class="fs-3 fw-bold text-success tabular-nums">{{ clinic_config.currency_symbol|default:"$" }}<span id="orderTotalDisplay">0.00</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer d-flex justify-content-between p-3">
+    <a href="{% if consultation %}{% url 'clinical:consultation_detail' consultation.pk %}{% else %}{% url 'appointments:waiting_room' %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-alfavet px-4">
+      <i class="bi bi-send-check me-1"></i> Enviar Orden a POS
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const catalog = {{ catalog_items_json|safe }};
+  const initialRows = {{ initial_rows_json|safe }};
+  const tbody = document.getElementById("orderRowsBody");
+  const totalDisplay = document.getElementById("orderTotalDisplay");
+  const addBtn = document.getElementById("addRowBtn");
+
+  function buildOptions(selectedId) {
+    let html = '<option value="">-- Seleccionar ítem --</option>';
+    catalog.forEach(item => {
+      const sel = String(item.id) === String(selectedId) ? "selected" : "";
+      html += `<option value="${item.id}" data-price="${item.price}" data-frac="${item.allow_fractional}" ${sel}>[${item.type_label}] ${item.name} ($${item.price})</option>`;
+    });
+    return html;
+  }
+
+  function recalcTotal() {
+    let total = 0;
+    tbody.querySelectorAll("tr").forEach((tr, idx) => {
+      const qty = parseFloat(tr.querySelector(".qty-input").value) || 0;
+      const price = parseFloat(tr.querySelector(".price-input").value) || 0;
+      const sub = qty * price;
+      tr.querySelector(".row-subtotal").textContent = sub.toFixed(2);
+      tr.querySelector(".dispensed-cb").value = String(idx);
+      total += sub;
+    });
+    totalDisplay.textContent = total.toFixed(2);
+  }
+
+  function addRow(data = {}) {
+    const tr = document.createElement("tr");
+    const qtyVal = data.quantity || "1";
+    const priceVal = data.unit_price || "0.00";
+    const checked = data.is_already_dispensed ? "checked" : "";
+    tr.innerHTML = `
+      <td class="ps-3">
+        <select name="item_id" class="form-select form-select-sm item-select" required>${buildOptions(data.catalog_item_id || "")}</select>
+        <input type="hidden" name="description" value="${data.description || ""}" class="desc-input">
+      </td>
+      <td><input type="number" name="quantity" value="${qtyVal}" step="0.001" min="0.001" class="form-control form-control-sm qty-input tabular-nums" required></td>
+      <td><input type="number" name="unit_price" value="${priceVal}" step="0.01" min="0" class="form-control form-control-sm price-input tabular-nums" required></td>
+      <td class="fw-semibold tabular-nums">$<span class="row-subtotal">0.00</span></td>
+      <td class="text-center"><input type="checkbox" name="dispensed_row" class="form-check-input dispensed-cb" ${checked}></td>
+      <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger rounded-3 remove-row-btn"><i class="bi bi-trash"></i></button></td>
+    `;
+
+    const sel = tr.querySelector(".item-select");
+    const priceInput = tr.querySelector(".price-input");
+    const descInput = tr.querySelector(".desc-input");
+
+    sel.addEventListener("change", function () {
+      const opt = sel.options[sel.selectedIndex];
+      if (opt && opt.value) {
+        priceInput.value = opt.getAttribute("data-price") || "0.00";
+        const found = catalog.find(c => String(c.id) === String(opt.value));
+        descInput.value = found ? found.name : "";
+      }
+      recalcTotal();
+    });
+
+    tr.querySelector(".qty-input").addEventListener("input", recalcTotal);
+    priceInput.addEventListener("input", recalcTotal);
+    tr.querySelector(".remove-row-btn").addEventListener("click", function () {
+      tr.remove();
+      recalcTotal();
+    });
+
+    tbody.appendChild(tr);
+    recalcTotal();
+  }
+
+  addBtn.addEventListener("click", () => addRow());
+
+  if (initialRows.length) {
+    initialRows.forEach(r => addRow(r));
+  } else {
+    addRow();
+  }
+});
+</script>
+{% endblock %}

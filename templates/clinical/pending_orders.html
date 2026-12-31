@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Órdenes Pendientes{% endblock %}
+{% block page_title %}Órdenes Clínicas y de Estética Pendientes de Cobro{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold"><i class="bi bi-receipt av-text-orange me-1"></i> Pendientes por Cobrar en POS</span>
+    <span class="badge rounded-pill {% if orders %}av-bg-orange-soft{% else %}bg-light text-dark border{% endif %} tabular-nums">{{ orders|length }} orden{{ orders|length|pluralize:"es" }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Orden</th>
+          <th>Paciente / Tutor</th>
+          <th>Detalle</th>
+          <th>Enviado por</th>
+          <th class="text-end">Total Estimado</th>
+          <th class="text-end pe-3">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td class="ps-3 fw-bold tabular-nums">#{{ order.pk }}<div class="small text-body-secondary fw-normal">{{ order.created_at|date:"d/m H:i" }}</div></td>
+            <td>
+              <a href="{% url 'clients:pet_detail' order.pet.pk %}" class="fw-semibold text-decoration-none text-body">{{ order.pet.name }}</a>
+              <div class="small text-body-secondary">{{ order.owner.full_name }}</div>
+            </td>
+            <td class="small">
+              {% for line in order.items.all %}
+                <div>• {{ line.description }} <span class="text-body-secondary tabular-nums">(x{{ line.quantity|floatformat:"-3" }})</span></div>
+              {% endfor %}
+              {% if order.notes %}<div class="text-body-secondary fst-italic mt-1">Nota: {{ order.notes }}</div>{% endif %}
+            </td>
+            <td class="small text-body-secondary">{{ order.created_by.get_display_name|default:"—" }}</td>
+            <td class="text-end fw-bold text-success tabular-nums">{{ clinic_config.currency_symbol|default:"$" }}{{ order.estimated_total }}</td>
+            <td class="text-end pe-3 text-nowrap">
+              {% if user.is_admin_role or user.is_cashier_role %}
+                <a href="{% url 'pos:terminal' %}?order={{ order.pk }}" class="btn btn-sm btn-alfavet rounded-3">
+                  <i class="bi bi-cart-check me-1"></i> Cobrar en POS
+                </a>
+              {% endif %}
+              {% if order.consultation %}
+                <a href="{% url 'clinical:consultation_detail' order.consultation.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Consulta</a>
+              {% endif %}
+              {% if user.is_admin_role or user.is_vet_role %}
+                <form method="post" action="{% url 'clinical:charge_order_cancel' order.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger rounded-3">Anular</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-body-secondary py-5">No hay órdenes pendientes de cobro en este momento.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

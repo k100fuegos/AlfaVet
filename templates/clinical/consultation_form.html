@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Editar Consulta SOAP{% else %}Nueva Consulta SOAP{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Consulta #{{ consultation.pk }} — {{ pet.name }}{% else %}Nueva Consulta Médica SOAP — {{ pet.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small">
+      <strong class="fs-6">{{ pet.name }}</strong> <span class="badge rounded-pill av-bg-brand-soft ms-1 tabular-nums">{{ pet.code }}</span>
+      <span class="text-body-secondary ms-2">{{ pet.species.name }} · {{ pet.breed|default:"Mestizo" }} · {{ pet.age_display }} · Tutor: {{ pet.owner.full_name }}</span>
+    </div>
+    {% if pet.active_alerts %}
+      <div class="d-flex flex-wrap gap-1">
+        {% for alert in pet.active_alerts %}
+          <span class="badge rounded-pill bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ alert.label }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" class="card card-alfavet" novalidate>
+  {% csrf_token %}
+  {% if appointment %}<input type="hidden" name="appointment_id" value="{{ appointment.pk }}">{% endif %}
+  <input type="hidden" name="pet_id" value="{{ pet.pk }}">
+
+  <div class="card-body p-4">
+    {% if form.errors %}
+      <div class="alert alert-danger small rounded-3">Por favor revisa los campos marcados antes de guardar.</div>
+    {% endif %}
+
+    <div class="form-section-title">
+      <i class="bi bi-activity"></i> 1. Triaje y Constantes Vitales
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">{{ form.weight_kg.label }}</label>
+        {{ form.weight_kg }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">{{ form.temperature_c.label }}</label>
+        {{ form.temperature_c }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">{{ form.heart_rate.label }}</label>
+        {{ form.heart_rate }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.respiratory_rate.label }}</label>
+        {{ form.respiratory_rate }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.body_condition.label }}</label>
+        {{ form.body_condition }}
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="form-section-title">
+      <i class="bi bi-clipboard2-pulse"></i> 2. Expediente Clínico SOAP
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.subjective.label }} *</label>
+        {{ form.subjective }}
+        {% if form.subjective.errors %}<div class="text-danger small mt-1">{{ form.subjective.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.objective.label }}</label>
+        {{ form.objective }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.assessment.label }}</label>
+        {{ form.assessment }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.plan_internal.label }}</label>
+        {{ form.plan_internal }}
+      </div>
+      <div class="col-md-9">
+        <label class="form-label fw-semibold small">{{ form.prescription_text.label }}</label>
+        {{ form.prescription_text }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.next_control_date.label }}</label>
+        {{ form.next_control_date }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer d-flex flex-wrap gap-2 justify-content-between p-3">
+    <a href="{% if is_edit %}{% url 'clinical:consultation_detail' consultation.pk %}{% else %}{% url 'clients:pet_detail' pet.pk %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" name="action" value="save" class="btn btn-alfavet-outline-clinical">
+        <i class="bi bi-save me-1"></i> Guardar Consulta
+      </button>
+      <button type="submit" name="action" value="save_and_pos" class="btn btn-alfavet px-4">
+        <i class="bi bi-receipt me-1"></i> Guardar y Enviar Cargos a POS
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}

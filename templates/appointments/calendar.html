@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Calendario de Citas{% endblock %}
+{% block page_title %}Agenda Visual de Clínica y Peluquería{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body p-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <select id="calTypeFilter" class="form-select form-select-sm" style="width: auto;">
+        <option value="">Todos los servicios</option>
+        {% for code, label in appointment_types %}
+          <option value="{{ code }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select id="calStaffFilter" class="form-select form-select-sm" style="width: auto;">
+        <option value="">Todo el personal</option>
+        {% for staff in staff_users %}
+          <option value="{{ staff.pk }}">{{ staff.get_display_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'appointments:waiting_room' %}" class="btn btn-alfavet-outline-clinical btn-sm">
+        <i class="bi bi-door-open me-1"></i> Tablero Sala de Espera
+      </a>
+      <a href="{% url 'appointments:walk_in' %}" class="btn btn-alfavet-urgent btn-sm">
+        <i class="bi bi-lightning-fill me-1"></i> Ingreso Sin Cita
+      </a>
+      <a href="{% url 'appointments:create' %}" class="btn btn-alfavet btn-sm">
+        <i class="bi bi-calendar-plus me-1"></i> Nueva Cita
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card card-alfavet">
+  <div class="card-body p-3 p-md-4">
+    <div id="alfavetCalendar"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/fullcalendar.global.min.js' %}"></script>
+<script src="{% static 'js/fullcalendar-es.global.min.js' %}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const calendarEl = document.getElementById("alfavetCalendar");
+  const typeFilter = document.getElementById("calTypeFilter");
+  const staffFilter = document.getElementById("calStaffFilter");
+
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    locale: "es",
+    initialView: "timeGridWeek",
+    headerToolbar: {
+      left: "prev,next today",
+      center: "title",
+      right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek"
+    },
+    slotMinTime: "07:00:00",
+    slotMaxTime: "20:00:00",
+    nowIndicator: true,
+    height: "auto",
+    dateClick: function (info) {
+      const startParam = encodeURIComponent(info.dateStr.slice(0, 16));
+      window.location.href = "{% url 'appointments:create' %}?start=" + startParam;
+    },
+    events: function (fetchInfo, successCallback, failureCallback) {
+      const params = new URLSearchParams({
+        start: fetchInfo.startStr,
+        end: fetchInfo.endStr,
+        appointment_type: typeFilter.value,
+        assigned_to: staffFilter.value
+      });
+      fetch("{% url 'appointments:calendar_events' %}?" + params.toString())
+        .then((r) => r.json())
+        .then(successCallback)
+        .catch(failureCallback);
+    }
+  });
+
+  calendar.render();
+  typeFilter.addEventListener("change", () => calendar.refetchEvents());
+  staffFilter.addEventListener("change", () => calendar.refetchEvents());
+});
+</script>
+{% endblock %}

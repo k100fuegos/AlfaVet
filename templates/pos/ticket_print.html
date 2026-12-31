@@ -1,0 +1,135 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket {{ sale.sale_number }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Consolas, "Courier New", monospace;
+      color: #000;
+      background: #f1f5f9;
+      padding: 16px;
+    }
+    .toolbar {
+      max-width: 720px;
+      margin: 0 auto 14px auto;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    .toolbar a, .toolbar button {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      text-decoration: none;
+      color: #0f172a;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toolbar .active-btn { background: #0f766e; color: #fff; border-color: #0f766e; }
+
+    .ticket {
+      background: #fff;
+      margin: 0 auto;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .ticket.fmt-58MM { width: 58mm; font-size: 10.5px; padding: 6px; }
+    .ticket.fmt-80MM { width: 80mm; font-size: 12px; padding: 10px; }
+    .ticket.fmt-LETTER { width: 190mm; font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; padding: 20px; }
+
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .line { border-top: 1px dashed #333; margin: 7px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 2px 0; vertical-align: top; }
+    .right { text-align: right; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .ticket { box-shadow: none; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <button onclick="window.print()" class="active-btn">Imprimir Ticket</button>
+    <a href="?format=58MM" class="{% if ticket_format == '58MM' %}active-btn{% endif %}">58mm</a>
+    <a href="?format=80MM" class="{% if ticket_format == '80MM' %}active-btn{% endif %}">80mm</a>
+    <a href="?format=LETTER" class="{% if ticket_format == 'LETTER' %}active-btn{% endif %}">Carta</a>
+    <button onclick="window.close()">Cerrar</button>
+  </div>
+
+  <div class="ticket fmt-{{ ticket_format }}">
+    <div class="center">
+      <div class="bold" style="font-size: 1.15em;">{{ config.clinic_name }}</div>
+      {% if config.legal_name %}<div>{{ config.legal_name }}</div>{% endif %}
+      {% if config.nit %}<div>NIT: {{ config.nit }}{% if config.nrc %} · NRC: {{ config.nrc }}{% endif %}</div>{% endif %}
+      {% if config.address %}<div>{{ config.address }}</div>{% endif %}
+      {% if config.phone %}<div>Tel: {{ config.phone }}</div>{% endif %}
+    </div>
+
+    <div class="line"></div>
+    <div><span class="bold">Ticket:</span> {{ sale.sale_number }}</div>
+    <div><span class="bold">Fecha:</span> {{ sale.created_at|date:"d/m/Y H:i" }}</div>
+    <div><span class="bold">Cliente:</span> {{ sale.customer_name_snapshot }}</div>
+    <div><span class="bold">Cajero:</span> {{ sale.created_by.get_display_name }}</div>
+    {% if sale.status == 'VOIDED' %}
+      <div class="bold center" style="margin-top:4px; border:1px solid #000; padding:2px;">*** ANULADA ***</div>
+    {% endif %}
+
+    <div class="line"></div>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left;">Desc.</th>
+          <th class="right">Cant</th>
+          <th class="right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in sale.items.all %}
+          <tr>
+            <td>{{ item.description_snapshot }}{% if item.is_tax_exempt %} (E){% endif %}</td>
+            <td class="right">{{ item.quantity|floatformat:"-3" }}</td>
+            <td class="right">{{ config.currency_symbol }}{{ item.line_total }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="line"></div>
+    <table>
+      <tr><td>Subtotal Gravado Neto:</td><td class="right">{{ config.currency_symbol }}{{ sale.taxable_subtotal }}</td></tr>
+      <tr><td>Ventas Exentas:</td><td class="right">{{ config.currency_symbol }}{{ sale.exempt_subtotal }}</td></tr>
+      <tr><td>IVA ({{ sale.tax_rate_snapshot }}%):</td><td class="right">{{ config.currency_symbol }}{{ sale.tax_total }}</td></tr>
+      {% if sale.discount_total > 0 %}
+        <tr><td>Descuento:</td><td class="right">-{{ config.currency_symbol }}{{ sale.discount_total }}</td></tr>
+      {% endif %}
+      <tr class="bold" style="font-size:1.15em;"><td>TOTAL:</td><td class="right">{{ config.currency_symbol }}{{ sale.total }}</td></tr>
+      <tr><td>Recibido:</td><td class="right">{{ config.currency_symbol }}{{ sale.total_received }}</td></tr>
+      <tr><td>Vuelto:</td><td class="right">{{ config.currency_symbol }}{{ sale.change_due }}</td></tr>
+    </table>
+
+    <div class="line"></div>
+    <div class="bold">Forma de Pago:</div>
+    {% for pay in sale.payments.all %}
+      <div>• {{ pay.get_method_display }}: {{ config.currency_symbol }}{{ pay.amount }}{% if pay.reference %} ({{ pay.reference }}){% endif %}</div>
+    {% endfor %}
+
+    {% if config.ticket_footer %}
+      <div class="line"></div>
+      <div class="center">{{ config.ticket_footer }}</div>
+    {% endif %}
+  </div>
+</body>
+</html>
+

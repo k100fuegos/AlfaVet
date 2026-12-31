@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Editar Ítem{% else %}Nuevo Ítem de Catálogo{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar: {{ item.name }}{% else %}Nuevo Producto o Servicio{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 900px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-box-seam av-text-brand me-1"></i>
+    {% if is_edit %}Actualizar ficha de catálogo{% else %}Registrar producto o servicio{% endif %}
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body p-4">
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">
+          Corrige los campos marcados antes de guardar.
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.item_type.label }} *</label>
+          {{ form.item_type }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.category.label }} *</label>
+          {{ form.category }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.sku_barcode.label }}</label>
+          {{ form.sku_barcode }}
+          {% if form.sku_barcode.errors %}<div class="text-danger small mt-1">{{ form.sku_barcode.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-8">
+          <label class="form-label fw-semibold small">{{ form.name.label }} *</label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.unit_label.label }}</label>
+          {{ form.unit_label }}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.cost_price.label }}</label>
+          {{ form.cost_price }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.sale_price.label }} *</label>
+          {{ form.sale_price }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.stock_quantity.label }}</label>
+          {{ form.stock_quantity }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.min_stock.label }}</label>
+          {{ form.min_stock }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.batch_number.label }}</label>
+          {{ form.batch_number }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.expiration_date.label }}</label>
+          {{ form.expiration_date }}
+        </div>
+        <div class="col-md-4 d-flex flex-column justify-content-end gap-2 pb-1">
+          <div class="form-check">
+            {{ form.allow_fractional }}
+            <label class="form-check-label fw-semibold small" for="{{ form.allow_fractional.id_for_label }}">{{ form.allow_fractional.label }}</label>
+          </div>
+          <div class="form-check">
+            {{ form.is_tax_exempt }}
+            <label class="form-check-label fw-semibold small" for="{{ form.is_tax_exempt.id_for_label }}">{{ form.is_tax_exempt.label }}</label>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.description.label }}</label>
+          {{ form.description }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% if is_edit %}{% url 'inventory:item_detail' item.pk %}{% else %}{% url 'inventory:catalog_list' %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-alfavet px-4">
+        <i class="bi bi-save me-1"></i> Guardar Ítem
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

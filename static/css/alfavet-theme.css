@@ -1,0 +1,936 @@
+/* ============================================================================
+   AlfaVet Clínica Veterinaria — Semantic Bootstrap 5.3 Theme (100% Offline)
+   Load order: bootstrap.min.css -> bootstrap-icons.min.css -> alfavet-theme.css
+   Scope: Shell/sidebar rules encapsulated under .alfavet-shell / .alfavet-sidebar
+          so print views, 58mm/80mm thermal tickets, and PDFs remain untouched.
+   ============================================================================ */
+
+:root {
+  /* ---- AlfaVet Brand Tokens ---- */
+  /* Primary Brand: Logo Purple (active states, focus, key identity accents) */
+  --av-brand: #6d28d9;
+  --av-brand-hover: #5b21b6;
+  --av-brand-active: #4c1d95;
+  --av-brand-soft: #f3eefe;
+  --av-brand-subtle: #ede9fe;
+  --av-brand-border: #ddd6fe;
+  --av-brand-rgb: 109, 40, 217;
+
+  /* Clinical Secondary: Logo Blue / Turquoise (secondary nav, healthy states, info) */
+  --av-clinical: #0e7490;
+  --av-clinical-hover: #155e75;
+  --av-clinical-soft: #ecfeff;
+  --av-clinical-border: #a5f3fc;
+  --av-clinical-rgb: 14, 116, 144;
+
+  /* Clinical Success (healthy / paid / active) */
+  --av-success: #0f766e;
+  --av-success-hover: #115e59;
+  --av-success-soft: #f0fdfa;
+  --av-success-border: #99f6e4;
+  --av-success-rgb: 15, 118, 110;
+
+  /* Alert / Urgency: Logo Orange (STRICTLY punctual use) */
+  --av-orange: #ea580c;
+  --av-orange-hover: #c2410c;
+  --av-orange-soft: #fff7ed;
+  --av-orange-border: #fed7aa;
+  --av-orange-text: #9a3412;
+  --av-orange-rgb: 234, 88, 12;
+
+  /* Neutral Surfaces & Typography */
+  --av-bg: #f6f8fa;
+  --av-surface: #ffffff;
+  --av-surface-subtle: #f8fafc;
+  --av-border: #e2e8f0;
+  --av-border-strong: #cbd5e1;
+  --av-text: #0f172a;
+  --av-text-secondary: #475569;
+  --av-text-muted: #64748b;
+
+  /* Shadows & Radii */
+  --av-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --av-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --av-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --av-radius-sm: 0.5rem;
+  --av-radius-md: 0.75rem;
+  --av-radius-lg: 1rem;
+
+  /* Sidebar dimensions & dark brand palette */
+  --av-sidebar-width: 264px;
+  --av-sidebar-collapsed-width: 78px;
+  --av-topbar-height: 64px;
+  --av-sidebar-bg: #2e1654;
+  --av-sidebar-bg-deep: #241042;
+  --av-sidebar-border: rgba(255, 255, 255, 0.1);
+  --av-sidebar-text: #ebe6f6;
+  --av-sidebar-text-muted: #c4b5fd;
+  --av-sidebar-icon: #d8ccf7;
+  --av-sidebar-hover-bg: rgba(14, 116, 144, 0.32);
+  --av-sidebar-active-bg: rgba(255, 255, 255, 0.16);
+  --av-sidebar-accent: #22d3ee;
+  --av-sidebar-accent-soft: #67e8f9;
+
+  /* ---- Bootstrap 5.3 Semantic Variable Mapping ---- */
+  --bs-primary: var(--av-brand);
+  --bs-primary-rgb: var(--av-brand-rgb);
+  --bs-primary-text-emphasis: var(--av-brand-active);
+  --bs-primary-bg-subtle: var(--av-brand-soft);
+  --bs-primary-border-subtle: var(--av-brand-border);
+
+  --bs-info: var(--av-clinical);
+  --bs-info-rgb: var(--av-clinical-rgb);
+  --bs-info-text-emphasis: #155e75;
+  --bs-info-bg-subtle: var(--av-clinical-soft);
+  --bs-info-border-subtle: var(--av-clinical-border);
+
+  --bs-success: var(--av-success);
+  --bs-success-rgb: var(--av-success-rgb);
+  --bs-success-text-emphasis: #115e59;
+  --bs-success-bg-subtle: var(--av-success-soft);
+  --bs-success-border-subtle: var(--av-success-border);
+
+  --bs-body-bg: var(--av-bg);
+  --bs-body-color: var(--av-text);
+  --bs-body-font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bs-border-color: var(--av-border);
+  --bs-border-radius: var(--av-radius-sm);
+  --bs-border-radius-lg: var(--av-radius-md);
+  --bs-border-radius-xl: var(--av-radius-lg);
+  --bs-link-color: var(--av-brand);
+  --bs-link-color-rgb: var(--av-brand-rgb);
+  --bs-link-hover-color: var(--av-brand-hover);
+  --bs-focus-ring-color: rgba(var(--av-brand-rgb), 0.22);
+}
+
+/* ---- Utility Classes (Safe & Reusable) ---- */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.av-text-brand {
+  color: var(--av-brand);
+}
+
+.av-text-clinical {
+  color: var(--av-clinical);
+}
+
+.av-text-orange {
+  color: var(--av-orange-text);
+}
+
+.av-bg-brand-soft {
+  background-color: var(--av-brand-soft);
+  color: var(--av-brand-active);
+  border: 1px solid var(--av-brand-border);
+}
+
+.av-bg-clinical-soft {
+  background-color: var(--av-clinical-soft);
+  color: var(--av-clinical-hover);
+  border: 1px solid var(--av-clinical-border);
+}
+
+.av-bg-orange-soft {
+  background-color: var(--av-orange-soft);
+  color: var(--av-orange-text);
+  border: 1px solid var(--av-orange-border);
+}
+
+/* Required by Appointment.STATUS_BADGE_CLASSES[Status.TO_BILL] */
+.bg-orange {
+  background-color: var(--av-orange-soft) !important;
+  color: var(--av-orange-text) !important;
+  border-color: var(--av-orange-border) !important;
+}
+
+/* Brand buttons (preserves .btn-alfavet across templates) */
+.btn-alfavet {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--av-brand);
+  --bs-btn-border-color: var(--av-brand);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--av-brand-hover);
+  --bs-btn-hover-border-color: var(--av-brand-hover);
+  --bs-btn-focus-shadow-rgb: var(--av-brand-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--av-brand-active);
+  --bs-btn-active-border-color: var(--av-brand-active);
+  --bs-btn-disabled-color: #ffffff;
+  --bs-btn-disabled-bg: #a78bfa;
+  --bs-btn-disabled-border-color: #a78bfa;
+  font-weight: 500;
+  border-radius: var(--av-radius-sm);
+}
+
+.btn-alfavet-clinical {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--av-clinical);
+  --bs-btn-border-color: var(--av-clinical);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--av-clinical-hover);
+  --bs-btn-hover-border-color: var(--av-clinical-hover);
+  --bs-btn-focus-shadow-rgb: var(--av-clinical-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #164e63;
+  --bs-btn-active-border-color: #164e63;
+  font-weight: 500;
+  border-radius: var(--av-radius-sm);
+}
+
+.btn-alfavet-outline-clinical {
+  --bs-btn-color: var(--av-clinical);
+  --bs-btn-border-color: var(--av-clinical-border);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--av-clinical);
+  --bs-btn-hover-border-color: var(--av-clinical);
+  --bs-btn-focus-shadow-rgb: var(--av-clinical-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--av-clinical-hover);
+  --bs-btn-active-border-color: var(--av-clinical-hover);
+  background-color: var(--av-surface);
+  font-weight: 500;
+  border-radius: var(--av-radius-sm);
+}
+
+.btn-alfavet-urgent {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--av-orange);
+  --bs-btn-border-color: var(--av-orange);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--av-orange-hover);
+  --bs-btn-hover-border-color: var(--av-orange-hover);
+  --bs-btn-focus-shadow-rgb: var(--av-orange-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #9a3412;
+  --bs-btn-active-border-color: #9a3412;
+  font-weight: 600;
+  border-radius: var(--av-radius-sm);
+}
+
+.btn-alfavet-outline-urgent {
+  --bs-btn-color: var(--av-orange-text);
+  --bs-btn-border-color: var(--av-orange-border);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--av-orange);
+  --bs-btn-hover-border-color: var(--av-orange);
+  --bs-btn-focus-shadow-rgb: var(--av-orange-rgb);
+  background-color: var(--av-orange-soft);
+  font-weight: 600;
+  border-radius: var(--av-radius-sm);
+}
+
+/* Cards (preserves .card-alfavet across all templates) */
+.card-alfavet {
+  background-color: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-xs);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-alfavet .card-header {
+  background-color: var(--av-surface);
+  border-bottom: 1px solid var(--av-border);
+  padding: 0.9rem 1.25rem;
+  border-top-left-radius: var(--av-radius-lg);
+  border-top-right-radius: var(--av-radius-lg);
+}
+
+.card-alfavet .card-footer {
+  background-color: var(--av-surface-subtle);
+  border-top: 1px solid var(--av-border);
+  border-bottom-left-radius: var(--av-radius-lg);
+  border-bottom-right-radius: var(--av-radius-lg);
+}
+
+.card-alfavet.kpi-card:hover {
+  border-color: var(--av-border-strong);
+  box-shadow: var(--av-shadow-sm);
+}
+
+.kpi-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+/* ---- Encapsulated Application Shell ---- */
+.alfavet-shell {
+  min-height: 100vh;
+  background-color: var(--av-bg);
+  color: var(--av-text);
+  display: flex;
+  width: 100%;
+}
+
+/* Focus states scoped to shell & auth card */
+.alfavet-shell .form-control:focus,
+.alfavet-shell .form-select:focus,
+.alfavet-shell .form-check-input:focus,
+.alfavet-auth-card .form-control:focus,
+.alfavet-auth-card .form-select:focus {
+  border-color: var(--av-brand);
+  box-shadow: 0 0 0 0.22rem rgba(var(--av-brand-rgb), 0.16);
+}
+
+.alfavet-shell .form-check-input:checked {
+  background-color: var(--av-brand);
+  border-color: var(--av-brand);
+}
+
+.alfavet-shell .form-control,
+.alfavet-shell .form-select,
+.alfavet-auth-card .form-control {
+  border-color: var(--av-border-strong);
+  border-radius: var(--av-radius-sm);
+}
+
+.alfavet-shell .input-group-text {
+  border-color: var(--av-border-strong);
+  background-color: var(--av-surface-subtle);
+  color: var(--av-text-muted);
+}
+
+/* Tables inside shell */
+.alfavet-shell .table {
+  --bs-table-border-color: var(--av-border);
+  --bs-table-hover-bg: #f8fafc;
+}
+
+.alfavet-shell .table thead th {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--av-text-muted);
+  background-color: var(--av-surface-subtle);
+  border-bottom-width: 1px;
+  padding-top: 0.72rem;
+  padding-bottom: 0.72rem;
+  white-space: nowrap;
+}
+
+.alfavet-shell .table td {
+  padding-top: 0.72rem;
+  padding-bottom: 0.72rem;
+}
+
+.alfavet-shell .table-sm th,
+.alfavet-shell .table-sm td {
+  padding-top: 0.52rem;
+  padding-bottom: 0.52rem;
+}
+
+.alfavet-shell .table-responsive {
+  border-radius: inherit;
+}
+
+/* Tabs inside shell */
+.alfavet-shell .nav-tabs {
+  border-bottom-color: var(--av-border);
+  gap: 0.25rem;
+}
+
+.alfavet-shell .nav-tabs .nav-link {
+  color: var(--av-text-secondary);
+  font-weight: 500;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.75rem 1rem;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.alfavet-shell .nav-tabs .nav-link:hover {
+  color: var(--av-brand);
+  border-bottom-color: var(--av-brand-border);
+}
+
+.alfavet-shell .nav-tabs .nav-link.active {
+  color: var(--av-brand);
+  background-color: transparent;
+  border-bottom: 2px solid var(--av-brand);
+  font-weight: 600;
+}
+
+/* Modals inside shell */
+.alfavet-shell .modal-content {
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-md);
+}
+
+.alfavet-shell .alert {
+  border-radius: var(--av-radius-md);
+}
+
+/* Subtle section dividers and code badges */
+.alfavet-shell code {
+  color: var(--av-brand-active);
+  background-color: var(--av-brand-soft);
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.35rem;
+  font-size: 0.84em;
+}
+
+.alfavet-shell .form-section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--av-clinical);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Quick Access Grid */
+.quick-action-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--av-radius-sm);
+  border: 1px solid var(--av-border);
+  background-color: var(--av-surface);
+  color: var(--av-text);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.quick-action-tile:hover {
+  border-color: var(--av-clinical-border);
+  background-color: var(--av-clinical-soft);
+  color: var(--av-clinical-hover);
+}
+
+.quick-action-tile.qa-primary {
+  background-color: var(--av-brand);
+  border-color: var(--av-brand);
+  color: #ffffff;
+}
+
+.quick-action-tile.qa-primary:hover {
+  background-color: var(--av-brand-hover);
+  border-color: var(--av-brand-hover);
+  color: #ffffff;
+}
+
+.quick-action-tile.qa-urgent {
+  background-color: var(--av-orange-soft);
+  border-color: var(--av-orange-border);
+  color: var(--av-orange-text);
+  font-weight: 600;
+}
+
+.quick-action-tile.qa-urgent:hover {
+  background-color: var(--av-orange);
+  border-color: var(--av-orange);
+  color: #ffffff;
+}
+
+.quick-action-tile.qa-clinical {
+  background-color: var(--av-clinical-soft);
+  border-color: var(--av-clinical-border);
+  color: var(--av-clinical-hover);
+}
+
+.quick-action-tile.qa-clinical:hover {
+  background-color: var(--av-clinical);
+  border-color: var(--av-clinical);
+  color: #ffffff;
+}
+
+/* ---- Brand Isotype Fallback ---- */
+.av-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.7rem;
+  background: linear-gradient(135deg, var(--av-brand) 0%, var(--av-clinical) 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(var(--av-brand-rgb), 0.25);
+}
+
+.av-brand-mark-lg {
+  width: 58px;
+  height: 58px;
+  border-radius: 1rem;
+  box-shadow: 0 6px 18px rgba(var(--av-brand-rgb), 0.22);
+}
+
+.av-brand-logo-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.72rem;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 3px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.av-brand-logo-img-lg {
+  width: 68px;
+  height: 68px;
+  border-radius: 1rem;
+  object-fit: contain;
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  padding: 4px;
+}
+
+/* ---- Sidebar (Desktop Persistent Collapsible + Mobile Offcanvas) ---- */
+.alfavet-sidebar {
+  width: var(--av-sidebar-width);
+  background: linear-gradient(180deg, #33195e 0%, var(--av-sidebar-bg) 48%, var(--av-sidebar-bg-deep) 100%);
+  border-right: 1px solid rgba(15, 23, 42, 0.12);
+  color: var(--av-sidebar-text);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  transition: width 0.22s ease;
+  overflow: hidden;
+  box-shadow: 2px 0 12px rgba(30, 14, 56, 0.14);
+}
+
+.alfavet-sidebar .av-sidebar-header {
+  height: var(--av-topbar-height);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--av-sidebar-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.alfavet-sidebar .av-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: #ffffff;
+  min-width: 0;
+}
+
+.alfavet-sidebar .av-brand-text {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.alfavet-sidebar .av-brand-title {
+  font-weight: 700;
+  font-size: 1.02rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alfavet-sidebar .av-brand-subtitle {
+  font-size: 0.72rem;
+  color: var(--av-sidebar-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alfavet-sidebar .av-sidebar-nav {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.75rem 0.65rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.alfavet-sidebar .av-nav-section {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--av-sidebar-text-muted);
+  padding: 0.9rem 0.7rem 0.35rem;
+  white-space: nowrap;
+}
+
+.alfavet-sidebar .av-nav-section:first-child {
+  padding-top: 0.25rem;
+}
+
+.alfavet-sidebar .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.56rem 0.72rem;
+  margin-bottom: 0.16rem;
+  border-radius: 0.62rem;
+  color: var(--av-sidebar-text);
+  font-size: 0.89rem;
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.alfavet-sidebar .nav-link i {
+  font-size: 1.08rem;
+  width: 1.25rem;
+  text-align: center;
+  flex-shrink: 0;
+  color: var(--av-sidebar-icon);
+  transition: color 0.14s ease;
+}
+
+.alfavet-sidebar .nav-link:hover,
+.alfavet-sidebar .nav-link:focus-visible {
+  background-color: var(--av-sidebar-hover-bg);
+  color: #ffffff;
+}
+
+.alfavet-sidebar .nav-link:hover i,
+.alfavet-sidebar .nav-link:focus-visible i {
+  color: var(--av-sidebar-accent-soft);
+}
+
+.alfavet-sidebar .nav-link.active {
+  background-color: var(--av-sidebar-active-bg);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.alfavet-sidebar .nav-link.active i {
+  color: var(--av-sidebar-accent-soft);
+}
+
+.alfavet-sidebar .nav-link.active::before {
+  content: "";
+  position: absolute;
+  left: -0.65rem;
+  top: 0.42rem;
+  bottom: 0.42rem;
+  width: 3.5px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--av-sidebar-accent);
+}
+
+.alfavet-sidebar .av-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alfavet-sidebar .av-sidebar-footer {
+  border-top: 1px solid var(--av-sidebar-border);
+  background-color: rgba(0, 0, 0, 0.22);
+  padding: 0.78rem 0.9rem;
+  font-size: 0.75rem;
+  color: var(--av-sidebar-text);
+  flex-shrink: 0;
+  line-height: 1.38;
+}
+
+.alfavet-sidebar .av-footer-title {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.alfavet-sidebar .av-footer-meta {
+  color: var(--av-sidebar-text-muted);
+}
+
+.alfavet-sidebar .av-footer-full {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.alfavet-sidebar .av-footer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--av-sidebar-accent);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.alfavet-sidebar .av-footer-compact {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  color: var(--av-sidebar-accent-soft);
+}
+
+.av-collapse-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.av-collapse-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+
+/* ---- Collapsed Desktop Sidebar State ---- */
+@media (min-width: 992px) {
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar {
+    width: var(--av-sidebar-collapsed-width);
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-sidebar-header {
+    padding: 0.65rem 0.5rem;
+    height: auto;
+    min-height: var(--av-topbar-height);
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-brand-link {
+    justify-content: center;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-brand-text,
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-nav-label,
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-nav-section,
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-footer-full {
+    display: none;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-sidebar-nav {
+    padding: 0.65rem 0.55rem 1rem;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .nav-link {
+    justify-content: center;
+    padding: 0.62rem 0;
+    gap: 0;
+    margin-bottom: 0.25rem;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .nav-link.active::before {
+    left: -0.55rem;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-sidebar-footer {
+    padding: 0.7rem 0.4rem;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-footer-compact {
+    display: flex;
+  }
+
+  .alfavet-shell.sidebar-collapsed .alfavet-sidebar .av-nav-divider {
+    display: block;
+    height: 1px;
+    background-color: var(--av-sidebar-border);
+    margin: 0.5rem 0.35rem;
+  }
+}
+
+.av-nav-divider {
+  display: none;
+}
+
+/* ---- Main Column & Topbar Header ---- */
+.alfavet-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.alfavet-topbar {
+  min-height: var(--av-topbar-height);
+  background-color: var(--av-surface);
+  border-bottom: 1px solid var(--av-border);
+  padding: 0.65rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1010;
+}
+
+.alfavet-topbar .av-page-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--av-text);
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.alfavet-topbar .av-role-pill {
+  background-color: var(--av-brand-soft);
+  color: var(--av-brand-active);
+  border: 1px solid var(--av-brand-border);
+  font-weight: 600;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.55rem;
+}
+
+.alfavet-content {
+  padding: 1.4rem 1.5rem 2rem;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 575.98px) {
+  .alfavet-topbar {
+    padding: 0.6rem 1rem;
+  }
+  .alfavet-content {
+    padding: 1rem 0.9rem 1.5rem;
+  }
+}
+
+/* ---- Mobile Offcanvas Sidebar Styling ---- */
+.alfavet-offcanvas-sidebar {
+  --bs-offcanvas-width: 280px;
+  border-right: none;
+  background-color: var(--av-sidebar-bg);
+}
+
+.alfavet-offcanvas-sidebar .alfavet-sidebar {
+  width: 100%;
+  height: 100%;
+  position: static;
+  border-right: none;
+  box-shadow: none;
+}
+
+/* ---- Login Screen ---- */
+.login-shell {
+  min-height: 100vh;
+  background-color: var(--av-bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(var(--av-brand-rgb), 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(var(--av-clinical-rgb), 0.09) 0%, transparent 44%);
+}
+
+.alfavet-auth-card {
+  background-color: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: 1.15rem;
+  box-shadow: var(--av-shadow-md);
+  max-width: 440px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.alfavet-auth-accent {
+  height: 4px;
+  background: linear-gradient(90deg, var(--av-brand) 0%, var(--av-clinical) 75%, var(--av-orange) 100%);
+}
+
+/* ---- FullCalendar Harmonization (Local Offline Calendar) ---- */
+.alfavet-shell .fc .fc-button-primary {
+  background-color: var(--av-surface);
+  border-color: var(--av-border-strong);
+  color: var(--av-text-secondary);
+  font-weight: 500;
+  border-radius: var(--av-radius-sm);
+}
+
+.alfavet-shell .fc .fc-button-primary:hover {
+  background-color: var(--av-clinical-soft);
+  border-color: var(--av-clinical-border);
+  color: var(--av-clinical-hover);
+}
+
+.alfavet-shell .fc .fc-button-primary:not(:disabled).fc-button-active,
+.alfavet-shell .fc .fc-button-primary:not(:disabled):active {
+  background-color: var(--av-brand);
+  border-color: var(--av-brand);
+  color: #ffffff;
+}
+
+.alfavet-shell .fc .fc-toolbar-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--av-text);
+  text-transform: capitalize;
+}
+
+.alfavet-shell .fc-theme-standard td,
+.alfavet-shell .fc-theme-standard th,
+.alfavet-shell .fc-theme-standard .fc-scrollgrid {
+  border-color: var(--av-border);
+}
+
+.alfavet-shell .fc .fc-col-header-cell-cushion {
+  color: var(--av-text-secondary);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+/* ---- POS Helpers ---- */
+.alfavet-shell .pos-results-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.alfavet-shell .pos-orders-list {
+  max-height: 270px;
+  overflow-y: auto;
+}
+
+.alfavet-shell .pos-cart-wrap {
+  max-height: 265px;
+  overflow-y: auto;
+}
+
+/* ---- Print Isolation ---- */
+@media print {
+  .no-print,
+  .alfavet-sidebar,
+  .alfavet-topbar,
+  .alfavet-offcanvas-sidebar {
+    display: none !important;
+  }
+
+  body,
+  .alfavet-shell,
+  .alfavet-main,
+  .alfavet-content {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    min-height: auto !important;
+  }
+
+  .card-alfavet {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

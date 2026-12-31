@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Ventas{% endblock %}
+{% block page_title %}Historial de Ventas POS{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet mb-3">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Buscar por V-2026-..., nombre o teléfono...">
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select">
+          <option value="">Todos los estados</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2 justify-content-md-end">
+        <button type="submit" class="btn btn-alfavet">Filtrar</button>
+        <a href="{% url 'pos:terminal' %}" class="btn btn-alfavet-outline-clinical">Ir al POS</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card card-alfavet">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Correlativo</th>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Cajero</th>
+          <th class="text-end">IVA</th>
+          <th class="text-end">Total</th>
+          <th>Estado</th>
+          <th class="text-end pe-3">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in page_obj %}
+          <tr class="{% if sale.status == 'VOIDED' %}table-danger{% endif %}">
+            <td class="ps-3 fw-bold"><code>{{ sale.sale_number }}</code></td>
+            <td class="small tabular-nums text-body-secondary">{{ sale.created_at|date:"d/m/Y H:i" }}</td>
+            <td>{{ sale.customer_name_snapshot }}</td>
+            <td class="small text-body-secondary">{{ sale.created_by.username }}</td>
+            <td class="text-end small text-body-secondary tabular-nums">${{ sale.tax_total }}</td>
+            <td class="text-end fw-bold tabular-nums">${{ sale.total }}</td>
+            <td>
+              <span class="badge rounded-pill {% if sale.status == 'COMPLETED' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-danger{% endif %}">
+                {{ sale.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end pe-3 text-nowrap">
+              <a href="{% url 'pos:ticket_print' sale.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-3" title="Imprimir ticket"><i class="bi bi-printer"></i></a>
+              <a href="{% url 'pos:sale_detail' sale.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3">Detalle</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-body-secondary py-5">No hay ventas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

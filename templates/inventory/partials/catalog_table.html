@@ -1,0 +1,111 @@
+<div class="card card-alfavet">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Código / SKU</th>
+          <th>Producto / Servicio</th>
+          <th>Categoría</th>
+          {% if user.is_admin_role %}
+            <th class="text-end">Costo</th>
+          {% endif %}
+          <th class="text-end">P. Venta</th>
+          <th class="text-end">Stock</th>
+          <th>Vencimiento</th>
+          <th class="text-end pe-3">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+          <tr class="{% if not item.is_active %}table-secondary{% endif %}">
+            <td class="ps-3 small text-body-secondary">
+              <code>{{ item.sku_barcode|default:"—" }}</code>
+            </td>
+            <td>
+              <a href="{% url 'inventory:item_detail' item.pk %}" class="fw-semibold text-decoration-none text-body">
+                {{ item.name }}
+              </a>
+              <div class="small mt-1 d-flex flex-wrap gap-1">
+                {% if item.is_service %}
+                  <span class="badge rounded-pill av-bg-clinical-soft">Servicio</span>
+                {% else %}
+                  <span class="badge rounded-pill bg-light text-dark border">{{ item.unit_label }}</span>
+                  {% if item.allow_fractional %}
+                    <span class="badge rounded-pill av-bg-brand-soft">Granel</span>
+                  {% endif %}
+                {% endif %}
+                {% if item.is_tax_exempt %}
+                  <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Exento</span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="small text-body-secondary">{{ item.category.name }}</td>
+            {% if user.is_admin_role %}
+              <td class="text-end small text-body-secondary tabular-nums">
+                {% if item.is_product %}{{ clinic_config.currency_symbol|default:"$" }}{{ item.cost_price }}{% else %}—{% endif %}
+              </td>
+            {% endif %}
+            <td class="text-end fw-semibold tabular-nums">
+              {{ clinic_config.currency_symbol|default:"$" }}{{ item.sale_price }}
+            </td>
+            <td class="text-end tabular-nums">
+              {% if item.is_product %}
+                <span class="fw-bold {% if item.is_low_stock %}text-danger{% endif %}">
+                  {{ item.stock_quantity|floatformat:"-3" }}
+                </span>
+                {% if item.is_low_stock %}
+                  <span class="badge rounded-pill av-bg-orange-soft ms-1">Bajo</span>
+                {% endif %}
+              {% else %}
+                <span class="text-body-secondary small">N/A</span>
+              {% endif %}
+            </td>
+            <td class="small tabular-nums">
+              {% if item.is_product and item.expiration_date %}
+                {% if item.expiry_status == 'EXPIRED' %}
+                  <span class="badge rounded-pill bg-danger">Vencido ({{ item.expiration_date|date:"d/m/Y" }})</span>
+                {% elif item.expiry_status == 'CRITICAL' %}
+                  <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger">Pronto ({{ item.days_to_expire }}d)</span>
+                {% elif item.expiry_status == 'WARNING' %}
+                  <span class="badge rounded-pill av-bg-orange-soft">Alerta ({{ item.days_to_expire }}d)</span>
+                {% else %}
+                  <span class="text-body-secondary">{{ item.expiration_date|date:"d/m/Y" }}</span>
+                {% endif %}
+              {% else %}
+                <span class="text-body-secondary">—</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3 text-nowrap">
+              {% if user.is_admin_role and item.is_product %}
+                <a href="{% url 'inventory:stock_movement_create' item.pk %}" class="btn btn-sm btn-alfavet-outline-clinical rounded-3" title="Registrar entrada o ajuste">
+                  <i class="bi bi-arrow-left-right"></i>
+                </a>
+              {% endif %}
+              <a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-sm btn-outline-secondary rounded-3">Detalle</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="{% if user.is_admin_role %}8{% else %}7{% endif %}" class="text-center text-body-secondary py-5">
+              No hay productos o servicios registrados con los filtros actuales.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer d-flex justify-content-between align-items-center py-2 px-3">
+      <small class="text-body-secondary tabular-nums">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} ítems)</small>
+      <div class="btn-group btn-group-sm">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if item_type %}&item_type={{ item_type }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}" class="btn btn-outline-secondary">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if item_type %}&item_type={{ item_type }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}" class="btn btn-outline-secondary">Siguiente</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>

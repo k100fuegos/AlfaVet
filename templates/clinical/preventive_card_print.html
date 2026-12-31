@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Carnet Preventivo - {{ pet.name }}</title>
+  <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+  <style>
+    body { background: #fff; color: #111; font-family: "Segoe UI", Arial, sans-serif; }
+    .card-box { max-width: 820px; margin: 20px auto; padding: 24px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    @media print {
+      .no-print { display: none !important; }
+      .card-box { border: none; margin: 0; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card-box">
+    <div class="d-flex justify-content-between mb-3 no-print">
+      <button onclick="window.print()" class="btn btn-dark btn-sm">Imprimir Carnet</button>
+      <button onclick="window.close()" class="btn btn-outline-secondary btn-sm">Cerrar</button>
+    </div>
+
+    <div class="border-bottom pb-3 mb-3 d-flex justify-content-between align-items-start">
+      <div>
+        <h1 class="h4 fw-bold mb-1">{{ clinic_config.clinic_name|default:"AlfaVet Clínica Veterinaria" }}</h1>
+        <div class="small text-muted">{{ clinic_config.address }} · {{ clinic_config.phone }}</div>
+      </div>
+      <div class="text-end">
+        <div class="fw-bold text-uppercase">Carnet de Vacunación y Desparasitación</div>
+        <div class="small">Expediente: <strong>{{ pet.code }}</strong></div>
+      </div>
+    </div>
+
+    <div class="row g-2 small bg-light p-2 rounded border mb-3">
+      <div class="col-md-4"><strong>Mascota:</strong> {{ pet.name }}</div>
+      <div class="col-md-4"><strong>Especie / Raza:</strong> {{ pet.species.name }} · {{ pet.breed|default:"Mestizo" }}</div>
+      <div class="col-md-4"><strong>Edad:</strong> {{ pet.age_display }}</div>
+      <div class="col-md-6"><strong>Tutor:</strong> {{ pet.owner.full_name }}</div>
+      <div class="col-md-6"><strong>Teléfono:</strong> {{ pet.owner.phone_whatsapp }}</div>
+    </div>
+
+    <table class="table table-bordered table-sm small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo</th>
+          <th>Producto</th>
+          <th>Lote</th>
+          <th>Peso</th>
+          <th>Próximo Refuerzo</th>
+          <th>Veterinario</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td>{{ rec.applied_date|date:"d/m/Y" }}</td>
+            <td>{{ rec.get_record_type_display }}</td>
+            <td class="fw-semibold">{{ rec.product_name }}</td>
+            <td>{{ rec.batch_number|default:"—" }}</td>
+            <td>{% if rec.weight_at_application %}{{ rec.weight_at_application }} kg{% else %}—{% endif %}</td>
+            <td class="fw-semibold">{{ rec.next_due_date|date:"d/m/Y"|default:"—" }}</td>
+            <td>{{ rec.applied_by.get_display_name|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-3">Sin aplicaciones registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
+

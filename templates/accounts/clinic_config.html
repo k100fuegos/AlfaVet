@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración de Clínica{% endblock %}
+{% block page_title %}Configuración de Clínica, Fiscal y Respaldos{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card card-alfavet">
+  {% csrf_token %}
+  <div class="card-body p-4">
+    <div class="form-section-title">
+      <i class="bi bi-building"></i> 1. Datos de la Veterinaria
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.clinic_name.label }}</label>
+        {{ form.clinic_name }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.legal_name.label }}</label>
+        {{ form.legal_name }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.nit.label }}</label>
+        {{ form.nit }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.nrc.label }}</label>
+        {{ form.nrc }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.phone.label }}</label>
+        {{ form.phone }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">{{ form.logo.label }}</label>
+        {{ form.logo }}
+        <div class="form-text">PNG, JPG o WebP (se muestra en menú lateral y login).</div>
+        {% if clinic_config and clinic_config.logo %}
+          <div class="mt-2">
+            <img src="{{ clinic_config.logo.url }}" alt="Logo actual" class="av-brand-logo-img" style="width: 52px; height: 52px; border-color: var(--av-border);">
+          </div>
+        {% endif %}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold small">{{ form.address.label }}</label>
+        {{ form.address }}
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="form-section-title">
+      <i class="bi bi-receipt"></i> 2. Moneda, IVA (El Salvador) y Formato de Ticket
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">{{ form.currency_symbol.label }}</label>
+        {{ form.currency_symbol }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">{{ form.tax_rate.label }}</label>
+        {{ form.tax_rate }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">{{ form.tax_mode.label }}</label>
+        {{ form.tax_mode }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">{{ form.ticket_format.label }}</label>
+        {{ form.ticket_format }}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold small">{{ form.ticket_footer.label }}</label>
+        {{ form.ticket_footer }}
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="form-section-title">
+      <i class="bi bi-hdd-network"></i> 3. Operación Local y Respaldos
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.local_network_url.label }}</label>
+        {{ form.local_network_url }}
+        <div class="form-text">{{ form.local_network_url.help_text }}</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.backup_local_path.label }}</label>
+        {{ form.backup_local_path }}
+        <div class="form-text">{{ form.backup_local_path.help_text }}</div>
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="form-section-title">
+      <i class="bi bi-whatsapp"></i> 4. Plantillas de Recordatorios WhatsApp
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.whatsapp_appointment_template.label }}</label>
+        {{ form.whatsapp_appointment_template }}
+        <div class="form-text">Variables: <code>{owner_name}</code>, <code>{pet_name}</code>, <code>{clinic_name}</code>, <code>{date_time}</code></div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">{{ form.whatsapp_vaccine_template.label }}</label>
+        {{ form.whatsapp_vaccine_template }}
+        <div class="form-text">Variables: <code>{owner_name}</code>, <code>{pet_name}</code>, <code>{product_name}</code>, <code>{due_date}</code>, <code>{clinic_name}</code></div>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-end p-3">
+    <button type="submit" class="btn btn-alfavet px-4">
+      <i class="bi bi-save me-1"></i> Guardar Configuración
+    </button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Lista de Llamadas y Recordatorios</title>
+  <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+  <style>
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="p-4 bg-white">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h1 class="h5 mb-0">Lista de Recordatorios (Modo Offline)</h1>
+    <button onclick="window.print()" class="btn btn-dark btn-sm">Imprimir Lista</button>
+  </div>
+
+  <p class="small text-muted">Clínica: <strong>{{ clinic_config.clinic_name }}</strong> · Generado: {{ today|date:"d/m/Y" }} (Próximos {{ days_ahead }} días)</p>
+
+  <h2 class="h6 fw-bold mt-3">1. Citas Programadas</h2>
+  <table class="table table-bordered table-sm small">
+    <thead class="table-light">
+      <tr><th>Fecha / Hora</th><th>Tutor</th><th>Teléfono</th><th>Mascota</th><th>Motivo</th><th>Contactado</th></tr>
+    </thead>
+    <tbody>
+      {% for item in appointment_reminders %}
+        <tr>
+          <td>{{ item.date_label }}</td>
+          <td>{{ item.owner.full_name }}</td>
+          <td class="fw-bold">{{ item.phone }}</td>
+          <td>{{ item.pet.name }}</td>
+          <td>{{ item.detail }}</td>
+          <td class="text-center">{% if item.reminder_sent %}Sí{% else %}[ ]{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted">Sin citas programadas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="h6 fw-bold mt-4">2. Refuerzos Preventivos (Vacunas / Desparasitación)</h2>
+  <table class="table table-bordered table-sm small">
+    <thead class="table-light">
+      <tr><th>Vencimiento</th><th>Tutor</th><th>Teléfono</th><th>Mascota</th><th>Producto</th><th>Contactado</th></tr>
+    </thead>
+    <tbody>
+      {% for item in preventive_reminders %}
+        <tr>
+          <td>{{ item.date_label }}</td>
+          <td>{{ item.owner.full_name }}</td>
+          <td class="fw-bold">{{ item.phone }}</td>
+          <td>{{ item.pet.name }}</td>
+          <td>{{ item.detail }}</td>
+          <td class="text-center">{% if item.reminder_sent %}Sí{% else %}[ ]{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted">Sin refuerzos próximos.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
+

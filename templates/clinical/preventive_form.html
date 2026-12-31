@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Registro Preventivo{% endblock %}
+{% block page_title %}Registrar Vacuna o Desparasitación — {{ pet.name }}{% endblock %}
+
+{% block content %}
+<div class="card card-alfavet" style="max-width: 780px;">
+  <div class="card-header fw-semibold">
+    <i class="bi bi-shield-plus av-text-clinical me-1"></i> Nueva aplicación en carnet preventivo
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if consultation %}<input type="hidden" name="consultation_id" value="{{ consultation.pk }}">{% endif %}
+    <div class="card-body p-4">
+      {% if form.errors %}
+        <div class="alert alert-danger small rounded-3">Por favor revisa los campos indicados.</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.record_type.label }} *</label>
+          {{ form.record_type }}
+        </div>
+        <div class="col-md-8">
+          <label class="form-label fw-semibold small">{{ form.catalog_item.label }}</label>
+          {{ form.catalog_item }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">{{ form.product_name.label }}</label>
+          {{ form.product_name }}
+          {% if form.product_name.errors %}<div class="text-danger small mt-1">{{ form.product_name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.batch_number.label }}</label>
+          {{ form.batch_number }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">{{ form.dose.label }}</label>
+          {{ form.dose }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.weight_at_application.label }}</label>
+          {{ form.weight_at_application }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.applied_date.label }} *</label>
+          {{ form.applied_date }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">{{ form.next_due_date.label }}</label>
+          {{ form.next_due_date }}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold small">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between p-3">
+      <a href="{% if consultation %}{% url 'clinical:consultation_detail' consultation.pk %}{% else %}{% url 'clients:pet_detail' pet.pk %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-alfavet px-4">
+        <i class="bi bi-shield-check me-1"></i> Guardar en Carnet
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
